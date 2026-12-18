@@ -16,6 +16,6 @@
 
 ## Publikacja i kolejny etap
 
-Kod etapu 1 jest na gałęzi `main` w repozytorium [Nixon-Geo/Life-Planner](https://github.com/Nixon-Geo/Life-Planner). Konfiguracja Pages wymaga wybrania **GitHub Actions** jako źródła w ustawieniach repozytorium, ponieważ integracja ma dostęp do zapisu kodu, a API konfiguracji Pages zwróciło HTTP 403. Aktualny wynik publikacji widać w [GitHub Actions](https://github.com/Nixon-Geo/Life-Planner/actions/workflows/pages.yml).
+Etap 1 jest opublikowany na [GitHub Pages](https://nixon-geo.github.io/Life-Planner/). GitHub Actions zbudowało i wdrożyło wersję z commita `548c34c`. Publiczny adres oraz zasoby aplikacji, manifest i Service Worker odpowiadają HTTP 200. Kolejne zmiany na gałęzi `main` wdraża [workflow Pages](https://github.com/Nixon-Geo/Life-Planner/actions/workflows/pages.yml).
 
 Następny etap zaczyna się od eksportu i importu pełnej kopii JSON oraz dopracowania kalendarza. Synchronizacja Google jest zaplanowana w [ARCHITECTURE.md](ARCHITECTURE.md).
