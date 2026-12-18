@@ -1,20 +1,15 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { shiftDay, todayKey } from '../lib/dates'
 
-export const categories = {
-  school: 'Szkoła',
-  study: 'Nauka',
-  personal: 'Prywatne',
-  sport: 'Sport',
-  project: 'Projekt',
-} as const
+import type { Category, CategoryStyle } from './categories'
+
+export type { Category } from './categories'
 
 export const priorities = {
   high: 'Wysoki',
   medium: 'Średni',
   low: 'Niski',
 } as const
-export type Category = keyof typeof categories
 export type Priority = keyof typeof priorities
 
 export interface RecordMeta {
@@ -23,9 +18,26 @@ export interface RecordMeta {
   updatedAt: string
 }
 
+export interface TimeSlot {
+  day: string
+  start: string
+  end: string
+}
+
+export const activityKinds = {
+  event: 'Wydarzenie',
+  lesson: 'Lekcja',
+  exam: 'Sprawdzian',
+  quiz: 'Kartkówka',
+  meeting: 'Spotkanie',
+  studyBlock: 'Blok nauki',
+} as const
+export type ActivityKind = keyof typeof activityKinds
+
 export interface Task extends RecordMeta {
   title: string
   due: string
+  slot?: TimeSlot | null
   priority: Priority
   category: Category
   completedOn: string
@@ -38,8 +50,16 @@ export interface PlannerEvent extends RecordMeta {
   start: string
   end: string
   allDay: boolean
+  activity?: ActivityKind
+  completedOn?: string
   category: Category
   notes: string
+}
+
+export interface Note extends RecordMeta {
+  title: string
+  body: string
+  category: Category
 }
 
 export interface Habit extends RecordMeta {
@@ -58,6 +78,8 @@ export interface HabitLog {
 export const db = new Dexie('life-planner') as Dexie & {
   tasks: EntityTable<Task, 'id'>
   events: EntityTable<PlannerEvent, 'id'>
+  categoryStyles: EntityTable<CategoryStyle, 'id'>
+  notes: EntityTable<Note, 'id'>
   habits: EntityTable<Habit, 'id'>
   habitLogs: Dexie.Table<HabitLog, [string, string]>
   settings: EntityTable<{ key: string; value: string }, 'key'>
@@ -69,6 +91,15 @@ db.version(1).stores({
   habits: 'id, updatedAt',
   habitLogs: '[habitId+day], habitId, day',
   settings: 'key',
+})
+
+db.version(2).stores({
+  tasks: 'id, due, completedOn, updatedAt, slot.day',
+  notes: 'id, updatedAt',
+})
+
+db.version(3).stores({
+  categoryStyles: 'id, updatedAt',
 })
 
 export function recordMeta(existing?: RecordMeta): RecordMeta {
@@ -92,6 +123,16 @@ export async function toggleTask(id: string) {
     .modify((task) => {
       task.completedOn = task.completedOn ? '' : todayKey()
       task.updatedAt = new Date().toISOString()
+    })
+}
+
+export async function toggleEvent(id: string) {
+  await db.events
+    .where('id')
+    .equals(id)
+    .modify((event) => {
+      event.completedOn = event.completedOn ? '' : todayKey()
+      event.updatedAt = new Date().toISOString()
     })
 }
 
@@ -176,6 +217,7 @@ export async function initializeData() {
           start: '08:00',
           end: '14:30',
           category: 'school',
+          activity: 'lesson',
         },
         {
           ...event,
@@ -184,6 +226,7 @@ export async function initializeData() {
           start: '16:00',
           end: '17:00',
           category: 'study',
+          activity: 'studyBlock',
         },
         {
           ...event,
@@ -199,7 +242,8 @@ export async function initializeData() {
           title: 'Sprawdzian z matematyki',
           start: '09:00',
           end: '09:45',
-          category: 'school',
+          category: 'deadline',
+          activity: 'exam',
           day: shiftDay(today, 2),
         },
       ])

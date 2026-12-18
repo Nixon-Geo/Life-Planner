@@ -1,147 +1,153 @@
-import {
-  ArrowRight,
-  CalendarDays,
-  Clock3,
-  ListTodo,
-  Plus,
-  Sparkles,
-  Sun,
-  Target,
-} from 'lucide-react'
+import { CalendarDays, Clock3, ListTodo, Plus, Sparkles } from 'lucide-react'
 import {
   CardHeading,
   Empty,
-  EventRow,
   HabitRow,
-  Progress,
   TaskRow,
   TextLink,
 } from '../components/ui'
-import {
-  isHabitDue,
-  type Habit,
-  type HabitLog,
-  type PlannerEvent,
-  type Task,
-} from '../data/db'
-import { capitalize, dateLabel, shiftDay } from '../lib/dates'
-import { eventOrder, hasConflict } from './calendarLogic'
+import { Timeline } from '../components/Timeline'
+import { CategoryBadge } from '../components/CategoryVisuals'
+import { isHabitDue, type Habit, type HabitLog, type Task } from '../data/db'
+import { capitalize, dateLabel, shiftDay, shortDate } from '../lib/dates'
+import type { ScheduleItem } from './calendarLogic'
 
 export interface TodayProps {
   today: string
+  time: string
   tasks: Task[]
-  events: PlannerEvent[]
+  schedule: ScheduleItem[]
   habits: Habit[]
   logs: HabitLog[]
   editTask: (task?: Task) => void
-  editEvent: (event?: PlannerEvent) => void
+  editEvent: () => void
   editHabit: (habit?: Habit) => void
+  editItem: (item: ScheduleItem, focusTime?: boolean) => void
   checkTask: (id: string) => void
   checkHabit: (id: string, day: string) => void
+  checkItem: (item: ScheduleItem) => void
   navigate: (page: 'calendar' | 'tasks' | 'habits') => void
 }
 
 export function Today({
   today,
+  time,
   tasks,
-  events,
+  schedule,
   habits,
   logs,
   editTask,
   editEvent,
   editHabit,
+  editItem,
   checkTask,
   checkHabit,
+  checkItem,
   navigate,
 }: TodayProps) {
-  const dayEvents = events
-    .filter((event) => event.day === today)
-    .sort(eventOrder)
-  const dayTasks = tasks
+  const relevant = tasks.filter(
+    (task) =>
+      task.completedOn === today ||
+      task.slot?.day === today ||
+      (!task.completedOn && Boolean(task.due && task.due <= today)),
+  )
+  const relevantIds = new Set(relevant.map((task) => task.id))
+  const noTime = tasks
     .filter(
       (task) =>
-        task.completedOn === today ||
-        (!task.completedOn && (!task.due || task.due <= today)),
+        task.slot?.day !== today &&
+        (task.completedOn === today ||
+          (!task.completedOn &&
+            (relevantIds.has(task.id) || (!task.due && !task.slot)))),
     )
     .sort(
       (a, b) =>
         Number(Boolean(a.completedOn)) - Number(Boolean(b.completedOn)) ||
+        Number(b.priority === 'high') - Number(a.priority === 'high') ||
         a.due.localeCompare(b.due),
     )
-  const overdue = dayTasks.filter(
-    (task) => task.due && task.due < today && !task.completedOn,
-  ).length
-  const top = dayTasks.filter(
-    (task) => !task.completedOn && task.priority === 'high',
+  const dayItems = schedule.filter(
+    (item) => item.day === today && item.kind !== 'due',
   )
+  const history = dayItems.filter((item) => !item.allDay && item.end <= time)
+  const current = dayItems.filter((item) => item.allDay || item.end > time)
+  const next = current.find(
+    (item) => !item.allDay && item.start > time && !item.completedOn,
+  )
+  const lessons = dayItems.filter(
+    (item) =>
+      item.kind === 'event' && item.entry.activity === 'lesson' && !item.allDay,
+  )
+  const schoolHours =
+    lessons.length &&
+    `${lessons[0].start}–${lessons
+      .map((item) => item.end)
+      .sort()
+      .at(-1)}`
   const dayHabits = habits.filter((habit) => isHabitDue(habit, today))
-  const doneHabits = new Set(
+  const checks = new Set(
     logs.filter((log) => log.day === today).map((log) => log.habitId),
   )
-  const doneTasks = dayTasks.filter((task) => task.completedOn).length
-  const doneHabitCount = dayHabits.filter((habit) =>
-    doneHabits.has(habit.id),
-  ).length
-  const upcoming = [
-    ...events
-      .filter((event) => event.day > today && event.day <= shiftDay(today, 14))
-      .map((event) => ({
-        id: event.id,
-        date: event.day,
-        title: event.title,
-        action: () => editEvent(event),
-        type: 'Wydarzenie',
-      })),
-    ...tasks
-      .filter(
-        (task) =>
-          !task.completedOn &&
-          task.due > today &&
-          task.due <= shiftDay(today, 14),
-      )
-      .map((task) => ({
-        id: task.id,
-        date: task.due,
-        title: task.title,
-        action: () => editTask(task),
-        type: 'Zadanie',
-      })),
-  ]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 5)
+  const doneHabits = dayHabits.filter((habit) => checks.has(habit.id)).length
+  const doneTasks = relevant.filter((task) => task.completedOn).length
+  const events = dayItems.filter((item) => item.kind === 'event')
+  const planned = relevant.length + events.length
+  const done = doneTasks + events.filter((item) => item.completedOn).length
+  const percent = planned ? Math.round((done / planned) * 100) : 0
+  const upcoming = schedule
+    .filter(
+      (item) =>
+        item.day > today &&
+        item.day <= shiftDay(today, 30) &&
+        !item.completedOn &&
+        (item.kind === 'due' ||
+          (item.kind === 'slot' && item.entry.due === item.day) ||
+          (item.kind === 'event' &&
+            (item.entry.activity === 'exam' ||
+              item.entry.activity === 'quiz' ||
+              (item.category === 'school' &&
+                item.entry.activity !== 'lesson') ||
+              item.category === 'project'))),
+    )
+    .slice(0, 6)
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-orbits" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <span>✦</span>
-          <b>✧</b>
-          <em>✦</em>
+      <div className="daily-header">
+        <h1>
+          {capitalize(
+            dateLabel(today, {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+            }),
+          )}
+        </h1>
+        {Boolean(schoolHours) && (
+          <span className="school-hours">Szkoła {schoolHours}</span>
+        )}
+      </div>
+      <div className="daily-metrics">
+        <a href="#tasks">
+          <strong>
+            {doneTasks}/{relevant.length}
+          </strong>
+          <span>Zadania</span>
+        </a>
+        <div>
+          <strong>{percent}%</strong>
+          <span>Realizacja planu</span>
         </div>
-        <div className="hero-text">
-          <span className="hero-date">
-            <Sun size={16} />
-            {capitalize(
-              dateLabel(today, {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              }),
-            )}
-          </span>
-          <h1>Twój dzień, Twój plan.</h1>
-          <p>Wydarzenia, zadania i nawyki na dziś.</p>
-        </div>
-        <button className="hero-button" onClick={() => navigate('calendar')}>
-          Otwórz kalendarz <ArrowRight size={16} />
-        </button>
-      </section>
-      <div className="dashboard">
+        <a href="#habits">
+          <strong>
+            {doneHabits}/{dayHabits.length}
+          </strong>
+          <span>Nawyki</span>
+        </a>
+      </div>
+      <div className="dashboard daily-dashboard">
         <div className="dashboard-column">
-          <section className="card schedule-card">
+          <section className="card">
             <CardHeading
               icon={<CalendarDays size={18} />}
               title="Plan dnia"
@@ -151,41 +157,43 @@ export function Today({
                 </TextLink>
               }
             />
-            {dayEvents.length ? (
-              <div className="schedule-list">
-                {dayEvents.map((event) => (
-                  <EventRow
-                    key={event.id}
-                    event={event}
-                    onEdit={() => editEvent(event)}
-                    conflict={hasConflict(event, dayEvents)}
-                  />
-                ))}
-              </div>
+            {current.length ? (
+              <Timeline
+                items={current}
+                dayItems={dayItems}
+                currentTime={time}
+                next={next}
+                onEdit={editItem}
+                onToggle={checkItem}
+              />
             ) : (
-              <Empty>Nie masz wydarzeń na dziś.</Empty>
+              <Empty>Brak kolejnych aktywności.</Empty>
             )}
-            <button className="card-add" onClick={() => editEvent()}>
+            <button className="card-add" onClick={editEvent}>
               <Plus size={16} /> Dodaj wydarzenie
             </button>
+            {history.length > 0 && (
+              <details className="day-history">
+                <summary>Historia dnia ({history.length})</summary>
+                <Timeline
+                  items={history}
+                  dayItems={dayItems}
+                  onEdit={editItem}
+                  onToggle={checkItem}
+                />
+              </details>
+            )}
           </section>
           <section className="card">
             <CardHeading
               icon={<ListTodo size={18} />}
-              title="Zadania"
+              title="Zadania bez godziny"
               action={
-                <TextLink onClick={() => navigate('tasks')}>
-                  Wszystkie zadania
-                </TextLink>
+                <TextLink onClick={() => navigate('tasks')}>Zadania</TextLink>
               }
             />
-            {overdue > 0 && (
-              <p className="overdue">
-                <Clock3 size={15} /> Zaległe zadania ({overdue})
-              </p>
-            )}
-            {dayTasks.length ? (
-              dayTasks.map((task) => (
+            {noTime.length ? (
+              noTime.map((task) => (
                 <TaskRow
                   key={task.id}
                   task={task}
@@ -195,7 +203,7 @@ export function Today({
                 />
               ))
             ) : (
-              <Empty>Nie masz zadań do zrobienia.</Empty>
+              <Empty>Brak zadań do wyświetlenia.</Empty>
             )}
             <button className="card-add" onClick={() => editTask()}>
               <Plus size={16} /> Dodaj zadanie
@@ -203,32 +211,12 @@ export function Today({
           </section>
         </div>
         <div className="dashboard-column">
-          <section className="card summary-card">
-            <CardHeading icon={<Target size={18} />} title="Postęp dnia" />
-            <Progress count={doneTasks} total={dayTasks.length} kind="tasks" />
-            <Progress
-              count={doneHabitCount}
-              total={dayHabits.length}
-              kind="habits"
-            />
-            {top.length > 0 && (
-              <div className="focus">
-                <span>Priorytety na dziś</span>
-                {top.map((task) => (
-                  <button key={task.id} onClick={() => editTask(task)}>
-                    {task.title}
-                    <ArrowRight size={14} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
           <section className="card">
             <CardHeading
               icon={<Sparkles size={18} />}
-              title="Nawyki"
+              title="Nawyki na dziś"
               action={
-                <TextLink onClick={() => navigate('habits')}>Historia</TextLink>
+                <TextLink onClick={() => navigate('habits')}>Nawyki</TextLink>
               }
             />
             {dayHabits.length ? (
@@ -236,40 +224,37 @@ export function Today({
                 <HabitRow
                   key={habit.id}
                   habit={habit}
-                  checked={doneHabits.has(habit.id)}
+                  checked={checks.has(habit.id)}
                   onEdit={() => editHabit(habit)}
                   onToggle={() => checkHabit(habit.id, today)}
                 />
               ))
             ) : (
-              <Empty>Brak nawyków zaplanowanych na dziś.</Empty>
+              <Empty>Brak nawyków na dziś.</Empty>
             )}
             <button className="card-add" onClick={() => editHabit()}>
               <Plus size={16} /> Dodaj nawyk
             </button>
           </section>
           <section className="card">
-            <CardHeading icon={<Clock3 size={18} />} title="Nadchodzące" />
+            <CardHeading
+              icon={<Clock3 size={18} />}
+              title="Najbliższe terminy"
+            />
             {upcoming.length ? (
               upcoming.map((item) => (
                 <button
                   className="upcoming-row"
-                  key={item.id}
-                  onClick={item.action}
+                  key={`${item.kind}:${item.entry.id}`}
+                  onClick={() => editItem(item)}
                 >
-                  <span className="mini-date">
-                    <strong>{Number(item.date.slice(-2))}</strong>
-                    <small>{dateLabel(item.date, { month: 'short' })}</small>
-                  </span>
-                  <span className="event-label">
-                    <strong>{item.title}</strong>
-                    <small>{item.type}</small>
-                  </span>
-                  <ArrowRight size={15} />
+                  <span className="date-tag">{shortDate(item.day)}</span>
+                  <CategoryBadge category={item.category} iconOnly />
+                  <strong>{item.title}</strong>
                 </button>
               ))
             ) : (
-              <Empty>Brak terminów w najbliższych 14 dniach.</Empty>
+              <Empty>Brak terminów w najbliższych 30 dniach.</Empty>
             )}
           </section>
         </div>

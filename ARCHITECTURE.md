@@ -1,29 +1,30 @@
-# Architektura
+# Architektura Life OS
 
-## Etap 1
+React, TypeScript, Vite i Dexie składają statyczną aplikację na GitHub Pages. Dane pozostają w IndexedDB na tym samym originie i w tym samym profilu. PWA korzysta z istniejącego manifestu i zakresu Service Workera. Workbox buforuje zasoby aplikacji i po pierwszym uruchomieniu pozwala pracować offline. Zmiana nazwy produktu zachowuje adres, identyfikator PWA i bazę `life-planner`.
 
-React i Vite składają statyczną aplikację. `src/App.tsx` obejmuje nawigację opartą o fragment URL, wspólny edytor, motyw i odczyt danych. `src/features` zawiera ekrany dziedzinowe, `src/components` współdzielone kontrolki, a `src/data/db.ts` schemat Dexie i operacje wymagające transakcji.
+## Wspólny harmonogram
 
-| Tabela | Pola dziedzinowe |
-| --- | --- |
-| `tasks` | Nazwa, termin opcjonalny, priorytet, kategoria, notatka i dzień wykonania |
-| `events` | Nazwa, data, zakres godzin lub całodniowość, kategoria i notatka |
-| `habits` | Nazwa, kategoria, dni tygodnia i data rozpoczęcia |
-| `habitLogs` | Klucz złożony `[habitId, day]` i znacznik zmiany |
-| `settings` | Stan przykładowych danych |
+`src/data/db.ts` zawiera schemat i operacje transakcyjne. Schemat v2 dodaje tabelę notatek oraz indeks `slot.day`, a v3 przechowuje nadpisania kolorów i ikon oraz kategorie użytkownika. Pola nowe dla zadań i wydarzeń są opcjonalne, więc zachowujemy dotychczasowe rekordy, identyfikatory oraz dziennik nawyków. Model jest opisany w DATA_CONTRACT.md.
 
-Encje mają niezmienny identyfikator UUID oraz znaczniki utworzenia i ostatniej zmiany w UTC. Fikcyjne wpisy mają osobne identyfikatory z prefiksem `example-`. Zapis dziennych faktów w formacie `YYYY-MM-DD` i godzin w formacie `HH:mm` reprezentuje miejscowy czas warszawski. Operacje na dniach są niezależne od strefy urządzenia. Usuwanie nawyku i jego historii oraz przełączanie rejestru wykonania odbywają się transakcyjnie. Schemat v1 stanowi punkt startowy dla migracji.
+`src/features/calendarLogic.ts` projektuje wydarzenia, bloki zadań i terminy do wspólnej listy. Blok jest polem zadania, dlatego edycja i wykonanie odnoszą się do tego samego rekordu w Dzisiaj, w kalendarzu i na liście zadań. Termin i dzień wykonania mogą być różne. Konflikty porównują zakresy czasowe tego samego dnia, również przy włączonym filtrze kategorii. Bieżące i minione aktywności zależą od czasu Europe/Warsaw. Wykonanie wymaga działania użytkownika. Pierwsze ustawienie okna wolnych godzin to 07:00–22:00. Wydarzenie całodniowe traktujemy tam jako zajęcie dnia, a termin zadania nie rezerwuje czasu.
 
-Wydarzenie etapu 1 obejmuje jeden dzień. Najprostszy konflikt zachodzi, gdy dwa wydarzenia godzinowe jednego dnia mają wspólną część. Zmiana daty lub godziny odbywa się w edytorze. Zaplanowane dni nawyku można zmienić, wcześniejsze zaznaczenia pozostają w bazie. Postęp tygodnia uwzględnia bieżący rozkład oraz dni, które już nastąpiły.
+Szybkie dodawanie rozpoznaje wybrane polskie konstrukcje lokalnie i wypełnia standardowy formularz. Zmiana godziny poleceniem tekstowym wymaga jednego pasującego wydarzenia. Rozpoznawanie nie wysyła tekstu z urządzenia. Systemowe dyktowanie zależy od klawiatury używanej przez użytkownika.
 
-Vite PWA i Workbox przechowują statyczne zasoby, w tym fonty, w pamięci podręcznej przeglądarki. Service Worker daje możliwość ponownego otwarcia offline po pierwszej zakończonej instalacji pamięci podręcznej. Dane użytkownika nie trafiają do cache Service Workera. Aktualizację wersji zatwierdza użytkownik. Zapis zależy od originu i profilu przeglądarki. Wyczyszczenie danych witryny usuwa lokalną bazę.
+## Graphite Multicolor
 
-## Przyszłe integracje
+Nawigacja, przyciski i wspólne powierzchnie używają neutralnych tokenów obu motywów. Kolor kategorii jest zapisywany jako HEX, a interfejs wyprowadza z niego osobne wartości tła i tekstu dla jasnego i ciemnego motywu. Jedno źródło opisów oraz wspólne komponenty etykiet i ikon obsługują wpisy w harmonogramie, zadaniach, kalendarzu i nawykach. Cele i statystyki skorzystają z tego modelu, gdy powstaną. Koloru do rozpoznania wpisu dopełniają nazwa kategorii i ikona. Domyślny motyw nowych i niezapisanych preferencji to ciemny. Poprzedni jawny wybór motywu jest zachowany.
 
-Wydziel adaptery Google i importu szkolnego od widoków i zapisu lokalnego. Integracje mają uzupełniać lokalny zapis i pozwalać na pracę bez konta.
+## Integracje i zasady zapisu
 
-- Google Identity Services w modelu tokenowym OAuth 2.0. Krótkotrwałe tokeny w pamięci, ponowienie autoryzacji po wygaśnięciu i obsługa 401. Dodawaj zakresy uprawnień przy włączaniu poszczególnych integracji.
-- Google Calendar API. Zaplanuj dedykowany kalendarz Life Planner i zweryfikuj zakres `calendar.app.created` dla kalendarza tworzonego przez aplikację. Zachowuj powiązanie lokalnego ID z ID kalendarza i wydarzenia, ETag oraz token synchronizacji. Obsłuż ponawianie, reset tokenu i uzgadnianie usunięć. Wydarzenia wprowadzane przez ChatGPT mogą trafić przez Google Calendar, jeśli połączenie ChatGPT ma uprawnienia do zapisu w wybranym kalendarzu.
-- Google Drive API. Użyj `drive.appdata` dla wersjonowanych dokumentów w `appDataFolder`. Uzgadniaj rewizje, usunięcia i zmiany wprowadzone niezależnie na różnych urządzeniach. Konflikty zachowuj do rozstrzygnięcia zamiast bezwarunkowo nadpisywać dane.
-- Przed synchronizacją dodaj wersjonowany eksport i walidowany import całej kopii JSON. Modyfikacje modelu synchronizacji obejmą migrację danych v1 i rejestr usunięć.
-- Synchronizacja zdalna wymaga otwartej aplikacji i aktywnej autoryzacji. EduVULCAN obsłuż przez udostępnione pliki ICS lub CSV albo przyszłe oficjalne API.
+- Import i wymiana z ChatGPT mają korzystać z jednego walidatora operacji i podglądu zmian. Import transakcyjny, zakres modyfikowanych dat, warunki rewizji, odwracalne paczki i rejestr usunięć powstaną przed synchronizacją zdalną.
+- Przyszłe API lub MCP powinny wywoływać tę samą warstwę aplikacji co import. Odczyt ograniczamy do świadomie udostępnionego zakresu, a zapis wykonujemy po zatwierdzeniu podglądu. Statyczna strona GitHub Pages sama nie udostępnia prywatnego API.
+- Google Identity Services z tokenami krótkotrwałymi w pamięci, autoryzacją ponawianą po wygaśnięciu i minimalnymi zakresami. Google Calendar wymaga mapowania kalendarza i identyfikatorów, ETag, tokenu synchronizacji i uzgadniania usunięć. Dedykowany kalendarz Life OS może przyjmować wpisy z ChatGPT przy dostępnych uprawnieniach do zapisu.
+- Kopie i synchronizacja pozostałych danych mogą używać `drive.appdata` i `appDataFolder`, z kontrolą rewizji i konfliktów. Supabase Free to alternatywa do decyzji, jeśli okażą się potrzebne własne API lub konto wielourządzeniowe. Wymaga oceny limitów, izolacji przez RLS i zgody na zmianę architektury. Podstawowe funkcje pozostaną dostępne bez konta.
+- Zachowujemy rozdzielenie dokumentu planu, stanu wykonania i mapowania identyfikatorów zewnętrznych. Przy zmianach przyszłych terminów historia wykonania pozostaje w bazie. Synchronizacja wymagająca OAuth odbywa się w otwartej aplikacji.
+
+## EduVULCAN i Lublin · wstępna ocena
+
+- Publiczny projekt `09kz/eduvulcan-api` ma ostatni push z 1 września 2026 r. Autor deklaruje test planu, zastępstw i ICS w Lublinie z tego dnia i wskazuje dedykowaną infrastrukturę miasta. Dla ocen, prac domowych i sprawdzianów opisano wtedy puste odpowiedzi, więc kompatybilność rzeczywistych wpisów tych typów nadal wymaga potwierdzenia. [Repozytorium i opis testów](https://github.com/09kz/eduvulcan-api)
+- Plik licencji zawiera tekst MIT. Obejmuje kod projektu. Warunki dostępu do danych i usług dziennika wymagają osobnego sprawdzenia. [LICENSE](https://github.com/09kz/eduvulcan-api/blob/main/LICENSE)
+- Projekt używa nieoficjalnego interfejsu mobilnego, uruchamia serwer Node i przechowuje długotrwałe poświadczenia urządzenia na dysku. Zdalna subskrypcja opisana w README dodatkowo używa klucza w URL. Te ograniczenia wykluczają bezpośrednie włączenie projektu do statycznej aplikacji w tej formie. Ocena opiera się na materiałach publicznych i nie obejmuje prób logowania ani testów na danych ucznia. [Opis architektury i bezpieczeństwa](https://github.com/09kz/eduvulcan-api#bezpieczenstwo-i-prywatnosc)
+- Etap szkolny powinien zacząć się od lokalnego importu dozwolonych plików ICS lub CSV oraz ręcznej edycji. Dla integracji automatycznej warunkiem jest stabilny kanał zgodny z zasadami EduVULCAN i szkoły w Lublinie.

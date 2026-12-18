@@ -51,3 +51,25 @@ export function shortDate(day: string) {
 export function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+const wallClock = new Intl.DateTimeFormat('pl-PL', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+export function warsawClock() {
+  const now = new Date()
+  return { day: dayKey.format(now), time: wallClock.format(now) }
+}
+
+export function toMinutes(time: string) {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+export function timeLabel(minutes: number) {
+  const hours = String(Math.floor(minutes / 60)).padStart(2, '0')
+  return `${hours}:${String(minutes % 60).padStart(2, '0')}`
+}

@@ -15,10 +15,12 @@ export function Tasks({
   tasks,
   onEdit,
   onToggle,
+  onSchedule,
 }: {
   today: string
   tasks: Task[]
   onEdit: (task?: Task) => void
+  onSchedule: (task: Task) => void
   onToggle: (id: string) => void
 }) {
   const [query, setQuery] = useState('')
@@ -82,6 +84,7 @@ export function Tasks({
               task={task}
               today={today}
               onEdit={() => onEdit(task)}
+              onSchedule={() => onSchedule(task)}
               onToggle={() => onToggle(task.id)}
             />
           ))

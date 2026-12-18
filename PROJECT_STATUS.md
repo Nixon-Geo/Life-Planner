@@ -1,21 +1,19 @@
-# Stan projektu
+# Stan projektu · Life OS
 
-## Etap 1 · gotowy lokalnie
+## Etap 1 · codzienne korzystanie
 
-- React, TypeScript, Vite, IndexedDB przez Dexie oraz PWA z pamięcią podręczną zasobów.
-- **Dzisiaj** pokazuje plan, zadania do zrobienia i zaległe, priorytety, nawyki, nadchodzące terminy i postęp dnia.
-- **Kalendarz** ma widoki dnia, tygodnia i miesiąca. Wydarzenia jednodniowe i całodniowe można dodawać, edytować, przenosić i usuwać. Widok agendy wskazuje nakładające się godziny.
-- **Zadania** obsługują dodawanie, wyszukiwanie, edycję, usuwanie i przełączanie stanu wykonania.
-- **Nawyki** obsługują harmonogram według dni tygodnia, zaznaczanie realizacji i historię tygodniową.
-- Responsywny interfejs, polskie etykiety, format 24-godzinny, Europe/Warsaw i zapamiętywany motyw. Fikcyjne wpisy pierwszego uruchomienia można usunąć w ustawieniach.
-- Konfiguracja GitHub Actions buduje projekt w PR i wdraża Pages z domyślnej gałęzi po włączeniu Pages w repozytorium.
+- Life OS rozwija istniejącą aplikację pod tym samym adresem i zachowuje bazę użytkownika. IndexedDB v3 obejmuje dotychczasowe wpisy, bloki czasu zadań, typy wydarzeń, notatki oraz konfigurację kategorii.
+- Dzisiaj pokazuje datę, postęp dnia, zadania bez godziny, nawyki, terminy i wspólną oś czasu. Bieżące i najbliższe aktywności mają oznaczenia. Minione bloki są widoczne w historii, a wykonanie można zaznaczyć i przywrócić ręcznie.
+- Kalendarz udostępnia dzień, tydzień, miesiąc i 30-dniową listę, filtr kategorii, godziny wolne i wykrywanie konfliktów. Zaplanowanie zadania nie tworzy duplikatu. Termin i godziny wykonania mogą być niezależne.
+- Szybkie dodawanie obsługuje formularz oraz wybrane polskie polecenia z potwierdzeniem. Dostępne są wydarzenia, lekcje, sprawdziany, kartkówki, spotkania, nauka, zadania, nawyki i notatki. Szkoła wyświetla wspólny harmonogram szkolny. Nawyki domyślnie pokazują dzisiejszą listę, a historię w osobnym widoku.
+- Graphite Multicolor używa grafitowych podstaw i kolorów kategorii. Motyw jasny jest dostępny w ustawieniach, a oba motywy wykorzystują zmienione bezpośrednio w ustawieniach barwy i ikony. Własne kategorie obsługują kolor HEX oraz ikony z katalogu lub własne symbole.
 
 ## Weryfikacja
 
-`npm run build` przechodzi i generuje gotowy katalog `dist`. Sprawdzono w Chromium operacje na wpisach, konflikty, przełączanie kalendarza i motywu, utrzymanie danych po odświeżeniu, pracę offline i nawigację przy szerokości 375 px. Wersję produkcyjną przetestowano również pod ścieżką `/life-planner/`. Chromium w standardowym profilu przeszło kontrolę instalowalności. Instalacja na fizycznym telefonie pozostaje do sprawdzenia.
+`npm run build` generuje statyczną stronę i pliki PWA. Testy Chromium potwierdziły migrację przykładowej bazy etapu Life Planner bez utraty zadań, wydarzeń i wykonania nawyku. Sprawdzono wspólny harmonogram, konflikty, rozpoznanie i potwierdzanie poleceń, ustawienia kategorii offline, odświeżanie bez sieci oraz jasny i ciemny motyw w widoku telefonu i komputera. Ręczne sprawdzenie instalacji na urządzeniu pozostaje do wykonania.
 
-## Publikacja i kolejny etap
+## Wdrożenie i następne etapy
 
-Etap 1 jest opublikowany na [GitHub Pages](https://nixon-geo.github.io/Life-Planner/). GitHub Actions zbudowało i wdrożyło wersję z commita `548c34c`. Publiczny adres oraz zasoby aplikacji, manifest i Service Worker odpowiadają HTTP 200. Kolejne zmiany na gałęzi `main` wdraża [workflow Pages](https://github.com/Nixon-Geo/Life-Planner/actions/workflows/pages.yml).
+Domyślna gałąź publikuje przez GitHub Actions pod istniejącym adresem [GitHub Pages](https://nixon-geo.github.io/Life-Planner/). Zmodyfikowany kod i dokumentacja pozostają w jednym repozytorium.
 
-Następny etap zaczyna się od eksportu i importu pełnej kopii JSON oraz dopracowania kalendarza. Synchronizacja Google jest zaplanowana w [ARCHITECTURE.md](ARCHITECTURE.md).
+Pierwsze zadania etapu 2 to pełna kopia JSON, import i eksport planu oraz cykliczność. Pełny moduł szkoły, rozbudowane cele i statystyki, synchronizacja Google i bezpośrednie integracje mają oddzielne etapy w [ROADMAP.md](ROADMAP.md). Wstępna ocena EduVULCAN dla Lublina jest w [ARCHITECTURE.md](ARCHITECTURE.md).

@@ -1,6 +1,7 @@
 import { Cloud, Download, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { CardHeading } from '../components/ui'
+import { CategorySettings } from './CategorySettings'
 
 export type Theme = 'light' | 'dark'
 
@@ -48,7 +49,7 @@ export function Settings({
           <CardHeading icon={<Download size={18} />} title="Instalacja" />
           {onInstall ? (
             <button className="secondary" onClick={onInstall}>
-              <Download size={17} /> Zainstaluj Life Planner
+              <Download size={17} /> Zainstaluj Life OS
             </button>
           ) : (
             <p>
@@ -88,6 +89,7 @@ export function Settings({
           </section>
         )}
       </div>
+      <CategorySettings />
     </>
   )
 }

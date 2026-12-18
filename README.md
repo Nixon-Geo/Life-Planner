@@ -1,6 +1,8 @@
-# Life Planner
+# Life OS
 
-Osobisty planer dla ucznia liceum. Pierwsza wersja obejmuje widok Dzisiaj, kalendarz, zadania i nawyki. Wpisy są przechowywane lokalnie w IndexedDB, a po pierwszym udanym uruchomieniu wersji produkcyjnej aplikacja działa również offline.
+Osobisty system organizacji życia i nauki, rozwijany w repozytorium Life-Planner. Obecna wersja obejmuje widok Dzisiaj, wspólny harmonogram zadań i wydarzeń, podstawowy widok szkolny, nawyki i notatki. Dane zapisują się w IndexedDB. Po pierwszym uruchomieniu wersji produkcyjnej aplikacja działa offline.
+
+[Aplikacja na GitHub Pages](https://nixon-geo.github.io/Life-Planner/)
 
 ## Uruchomienie
 
@@ -22,7 +24,17 @@ Otwórz adres wskazany przez Vite. PWA wymaga HTTPS lub localhost. W Chromium na
 
 Interfejs działa po polsku, w strefie Europe/Warsaw i formacie 24-godzinnym. Ustawienia pozwalają usunąć fikcyjne dane zapisane przy pierwszym uruchomieniu. Usuwane są również zmodyfikowane przykłady, a samodzielnie dodane wpisy zostają zachowane.
 
+## Motyw i kategorie
+
+Life OS uruchamia się domyślnie w ciemnym motywie Graphite Multicolor. Jeśli wcześniej zapisano wybór motywu, aplikacja go zachowuje. W **Więcej → Ustawienia i integracje → Kategorie** możesz zmienić kolor i ikonę wbudowanej kategorii lub dodać własną. Pole kodu koloru przyjmuje dowolny kolor HEX, a dla ikony można użyć katalogu albo własnego symbolu, w tym emoji.
+
+## Szybkie dodawanie
+
+Przycisk **+** otwiera formularz ręczny i pole dla krótkich poleceń po polsku, np. „Jutro o 17 trening przez godzinę”, „W środę sprawdzian z matematyki”, „W piątek oddać projekt z angielskiego” lub „Przenieś jutrzejszy trening na 18”. Rozpoznanie wypełnia pola do sprawdzenia i zapisania. Bez daty używany jest domyślny dzień formularza. Wydarzenie z godziną początkową bez czasu trwania ma domyślnie godzinę. Możesz używać dyktowania klawiatury systemowej.
+
 ## Publikacja na GitHub Pages
+
+Istniejące repozytorium `Nixon-Geo/Life-Planner` publikuje zmiany gałęzi `main` automatycznie. Poniższe kroki służą konfiguracji nowego repozytorium.
 
 1. Utwórz puste repozytorium GitHub, np. `life-planner`, na koncie z włączonym GitHub Actions. GitHub Free udostępnia Pages dla publicznego repozytorium. Przed wysłaniem sprawdź, czy commit obejmuje wyłącznie kod, dokumentację i publiczne zasoby.
 2. W katalogu projektu podłącz repozytorium i wyślij commit. Zastąp `OWNER` i `REPO` rzeczywistymi nazwami.
@@ -36,4 +48,4 @@ Interfejs działa po polsku, w strefie Europe/Warsaw i formacie 24-godzinnym. Us
 4. Przejdź do **Actions → Build and deploy to GitHub Pages → Run workflow**, wybierz domyślną gałąź i uruchom workflow. Kolejne zmiany na tej gałęzi publikują się automatycznie.
 5. Otwórz adres z zadania `deploy` lub z **Settings → Pages**. Repozytorium projektowe standardowo używa adresu `https://OWNER.github.io/REPO/`. Otwórz aplikację online i po aktywacji Service Workera odśwież ją offline.
 
-Dane zapisane na adresie podglądu, localhost i GitHub Pages należą do osobnych originów. Założenia kolejnych etapów zawierają [ROADMAP.md](ROADMAP.md) i [ARCHITECTURE.md](ARCHITECTURE.md).
+Dane zapisane na adresie podglądu, localhost i GitHub Pages należą do osobnych originów. Założenia kolejnych etapów zawierają [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) i [DATA_CONTRACT.md](DATA_CONTRACT.md).

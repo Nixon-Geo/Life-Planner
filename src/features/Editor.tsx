@@ -1,43 +1,103 @@
-import { Trash2, X } from 'lucide-react'
+import { Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  categories,
+  activityKinds,
   db,
   deleteHabit,
   priorities,
   recordMeta,
+  type ActivityKind,
   type Category,
   type Habit,
+  type Note,
   type PlannerEvent,
   type Priority,
   type Task,
 } from '../data/db'
 
-export type EntryKind = 'task' | 'event' | 'habit'
-export type EditorState =
-  | { kind: 'task'; entry?: Task; date?: string }
-  | { kind: 'event'; entry?: PlannerEvent; date?: string }
-  | { kind: 'habit'; entry?: Habit; date?: string }
+import { capture, type CaptureDraft } from './capture'
+import { useCategories } from '../components/CategoryVisuals'
 
-const names = { task: 'zadanie', event: 'wydarzenie', habit: 'nawyk' }
+export type EntryKind = 'task' | 'event' | 'habit' | 'note'
+interface EditorOptions {
+  date?: string
+  start?: string
+  end?: string
+  focusTime?: boolean
+  activity?: ActivityKind
+  quick?: boolean
+}
+
+export type EditorState = EditorOptions &
+  (
+    | { kind: 'task'; entry?: Task }
+    | { kind: 'event'; entry?: PlannerEvent }
+    | { kind: 'habit'; entry?: Habit }
+    | { kind: 'note'; entry?: Note }
+  )
+
+const names = {
+  task: 'zadanie',
+  event: 'wydarzenie',
+  habit: 'nawyk',
+  note: 'notatka',
+}
+const editNames = { ...names, note: 'notatkę' }
 const week = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So']
 const weekdays = [1, 2, 3, 4, 5, 6, 0]
+const activityCategories: Partial<Record<ActivityKind, Category>> = {
+  lesson: 'school',
+  exam: 'deadline',
+  quiz: 'deadline',
+  studyBlock: 'study',
+  meeting: 'social',
+}
+const defaultCategory: Record<EntryKind, Category> = {
+  event: 'personal',
+  task: 'duty',
+  habit: 'routine',
+  note: 'personal',
+}
+const shortcuts = ['exam', 'quiz', 'meeting', 'studyBlock'] as const
 
 export function Editor({
   state,
   today,
   onClose,
   onSaved,
+  onMove,
 }: {
   state: EditorState
   today: string
   onClose: () => void
   onSaved: (message: string) => void
+  onMove: (move: { moveTitle: string; day: string; start: string }) => void
 }) {
+  const categories = useCategories()
   const [kind, setKind] = useState(state.kind)
   const task = state.kind === 'task' ? state.entry : undefined
   const event = state.kind === 'event' ? state.entry : undefined
   const habit = state.kind === 'habit' ? state.entry : undefined
+  const note = state.kind === 'note' ? state.entry : undefined
+  const [draft, setDraft] = useState<CaptureDraft>()
+  const [draftVersion, setDraftVersion] = useState(0)
+  const [title, setTitle] = useState(state.entry?.title ?? '')
+  const [interpretError, setInterpretError] = useState('')
+  const [activity, setActivity] = useState(
+    event?.activity ?? state.activity ?? 'event',
+  )
+  const [category, setCategory] = useState<Category>(
+    state.entry?.category ??
+      activityCategories[state.activity ?? 'event'] ??
+      defaultCategory[state.kind],
+  )
+  function changeActivity(value: ActivityKind) {
+    setActivity(value)
+    if (!event) setCategory(activityCategories[value] ?? defaultCategory.event)
+  }
+  const [planned, setPlanned] = useState(
+    Boolean(task?.slot || (kind === 'task' && state.start)),
+  )
   const [allDay, setAllDay] = useState(event?.allDay ?? false)
   const [days, setDays] = useState(habit?.weekdays ?? weekdays)
   const [error, setError] = useState('')
@@ -73,8 +133,14 @@ export function Editor({
     setError('')
     try {
       if (kind === 'task') {
+        const slot = planned
+          ? { day: field('slotDay'), start: field('start'), end: field('end') }
+          : null
+        if (slot && slot.start >= slot.end)
+          throw new Error('Koniec musi wypadać później niż początek.')
         const data = {
           ...common,
+          slot,
           due: field('due'),
           priority: field('priority') as Priority,
           notes: field('notes'),
@@ -93,6 +159,7 @@ export function Editor({
           ...common,
           day: field('day'),
           allDay,
+          activity,
           start,
           end,
           notes: field('notes'),
@@ -110,6 +177,13 @@ export function Editor({
           if (!(await db.habits.update(habit.id, data)))
             throw new Error('Nawyk został już usunięty.')
         } else await db.habits.add({ ...meta, ...data, startDay: today })
+      }
+      if (kind === 'note') {
+        const data = { ...common, body: field('notes') }
+        if (note) {
+          if (!(await db.notes.update(note.id, data)))
+            throw new Error('Notatka została już usunięta.')
+        } else await db.notes.add({ ...meta, ...data })
       }
       onSaved('Zapisano.')
     } catch (issue) {
@@ -129,6 +203,7 @@ export function Editor({
     try {
       if (state.kind === 'task') await db.tasks.delete(entry.id)
       if (state.kind === 'event') await db.events.delete(entry.id)
+      if (state.kind === 'note') await db.notes.delete(entry.id)
       if (state.kind === 'habit') await deleteHabit(entry.id)
       onSaved('Usunięto.')
     } catch {
@@ -137,6 +212,38 @@ export function Editor({
       setBusy(false)
     }
   }
+
+  function interpret(formEvent: FormEvent<HTMLFormElement>) {
+    formEvent.preventDefault()
+    const text = String(
+      new FormData(formEvent.currentTarget).get('phrase') ?? '',
+    )
+    try {
+      const result = capture(text, today)
+      if ('moveTitle' in result) {
+        onMove(result)
+      } else {
+        setDraft(result)
+        setTitle(result.title)
+        setDraftVersion((version) => version + 1)
+        setKind(result.kind)
+        setActivity(result.activity ?? 'event')
+        setCategory(result.category)
+        setAllDay(result.kind === 'event' && !result.start)
+        setPlanned(result.kind === 'task' && Boolean(result.start))
+        setError('')
+      }
+      setInterpretError('')
+    } catch (issue) {
+      setInterpretError(
+        issue instanceof Error ? issue.message : 'Uzupełnij formularz ręcznie.',
+      )
+    }
+  }
+
+  const start = kind === 'task' ? task?.slot?.start : event?.start
+  const end = kind === 'task' ? task?.slot?.end : event?.end
+  const showsTime = kind === 'task' ? planned : !allDay
 
   return (
     <dialog
@@ -150,7 +257,7 @@ export function Editor({
     >
       <div className="editor-top">
         <h2 id="editor-heading">
-          {entry ? `Edytuj ${names[kind]}` : 'Szybkie dodawanie'}
+          {entry ? `Edytuj ${editNames[kind]}` : 'Szybkie dodawanie'}
         </h2>
         <button
           className="icon-button"
@@ -161,6 +268,28 @@ export function Editor({
           <X size={21} />
         </button>
       </div>
+      {state.quick && !entry && (
+        <form className="natural-form" onSubmit={interpret}>
+          <label>
+            Wpisz lub podyktuj polecenie
+            <input
+              name="phrase"
+              placeholder="Jutro o 17 trening przez godzinę"
+              maxLength={240}
+              required
+              autoFocus
+            />
+          </label>
+          <button className="secondary" type="submit">
+            <Sparkles size={16} /> Rozpoznaj
+          </button>
+          {interpretError && (
+            <p className="form-error" role="alert">
+              {interpretError}
+            </p>
+          )}
+        </form>
+      )}
       {!entry && (
         <div className="segments editor-tabs">
           {Object.entries(names).map(([key, name]) => (
@@ -170,6 +299,13 @@ export function Editor({
               disabled={busy}
               onClick={() => {
                 setKind(key as EntryKind)
+                setPlanned(
+                  key === 'task' && Boolean(draft?.start || state.start),
+                )
+                setAllDay(key === 'event' && Boolean(draft && !draft.start))
+                if (key === 'event')
+                  changeActivity(state.activity ?? draft?.activity ?? 'event')
+                else setCategory(defaultCategory[key as EntryKind])
                 setError('')
               }}
             >
@@ -178,17 +314,43 @@ export function Editor({
           ))}
         </div>
       )}
-      <form onSubmit={submit}>
+      {state.quick && !entry && (
+        <div className="capture-types" aria-label="Typy wydarzeń">
+          {shortcuts.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="secondary small-button"
+              aria-pressed={kind === 'event' && activity === value}
+              onClick={() => {
+                setKind('event')
+                changeActivity(value)
+                setError('')
+                setAllDay(false)
+              }}
+            >
+              {activityKinds[value]}
+            </button>
+          ))}
+        </div>
+      )}
+      <form key={`${draftVersion}:${kind}`} onSubmit={submit}>
+        {draft && (
+          <p className="draft-message" role="status">
+            Sprawdź uzupełnione pola i zapisz wpis.
+          </p>
+        )}
         <div className="editor-fields">
           <label>
             Nazwa
             <input
               name="title"
-              defaultValue={entry?.title}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
               placeholder={`Wpisz nazwę (${names[kind]})`}
               maxLength={120}
               required
-              autoFocus
+              autoFocus={!state.quick && !state.focusTime}
             />
           </label>
           <div className="form-grid">
@@ -197,9 +359,12 @@ export function Editor({
               <select
                 name="category"
                 aria-labelledby="entry-category-label"
-                defaultValue={entry?.category ?? 'personal'}
+                value={category}
+                onChange={(event) =>
+                  setCategory(event.target.value as Category)
+                }
               >
-                {Object.entries(categories).map(([key, label]) => (
+                {categories.map(({ id: key, label }) => (
                   <option value={key} key={key}>
                     {label}
                   </option>
@@ -228,64 +393,111 @@ export function Editor({
                 <input
                   name="day"
                   type="date"
-                  defaultValue={event?.day ?? state.date ?? today}
+                  defaultValue={state.date ?? event?.day ?? draft?.day ?? today}
                   required
                 />
               </label>
             )}
           </div>
-          {kind === 'task' && (
+          {kind === 'event' && (
             <label>
-              Termin
-              <input
-                name="due"
-                type="date"
-                defaultValue={task?.due ?? state.date ?? ''}
-              />
+              Typ wydarzenia
+              <select
+                name="activity"
+                value={activity}
+                onChange={(event) =>
+                  changeActivity(event.target.value as ActivityKind)
+                }
+              >
+                {Object.entries(activityKinds).map(([key, name]) => (
+                  <option value={key} key={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
-          {kind === 'event' && (
+          {kind === 'task' && (
             <>
+              <label>
+                Termin
+                <input
+                  name="due"
+                  type="date"
+                  defaultValue={
+                    task?.due ??
+                    draft?.day ??
+                    (state.start ? '' : state.date) ??
+                    ''
+                  }
+                />
+              </label>
               <label className="checkbox-field">
                 <input
-                  name="allDay"
                   type="checkbox"
-                  checked={allDay}
-                  onChange={(event) => setAllDay(event.target.checked)}
+                  checked={planned}
+                  onChange={(event) => setPlanned(event.target.checked)}
                 />{' '}
-                Wydarzenie całodniowe
+                Zaplanuj w kalendarzu
               </label>
-              <div className="form-grid" hidden={allDay}>
+              {planned && (
                 <label>
-                  Początek
+                  Dzień wykonania
                   <input
-                    name="start"
-                    type="text"
-                    inputMode="text"
-                    pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
-                    title="Format 24-godzinny, np. 16:00"
-                    maxLength={5}
-                    defaultValue={event?.start || '16:00'}
-                    required={!allDay}
-                    disabled={allDay}
+                    type="date"
+                    name="slotDay"
+                    defaultValue={
+                      state.date ?? task?.slot?.day ?? draft?.day ?? today
+                    }
+                    required
                   />
                 </label>
-                <label>
-                  Koniec
-                  <input
-                    name="end"
-                    type="text"
-                    inputMode="text"
-                    pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
-                    title="Format 24-godzinny, np. 17:00"
-                    maxLength={5}
-                    defaultValue={event?.end || '17:00'}
-                    required={!allDay}
-                    disabled={allDay}
-                  />
-                </label>
-              </div>
+              )}
             </>
+          )}
+          {kind === 'event' && (
+            <label className="checkbox-field">
+              <input
+                name="allDay"
+                type="checkbox"
+                checked={allDay}
+                onChange={(event) => setAllDay(event.target.checked)}
+              />{' '}
+              Wydarzenie całodniowe
+            </label>
+          )}
+          {(kind === 'event' || kind === 'task') && (
+            <div className="form-grid" hidden={!showsTime}>
+              <label>
+                Początek
+                <input
+                  name="start"
+                  type="text"
+                  inputMode="text"
+                  pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+                  title="Format 24-godzinny, np. 16:00"
+                  maxLength={5}
+                  defaultValue={state.start || start || draft?.start || '16:00'}
+                  autoFocus={state.focusTime}
+                  required={showsTime}
+                  disabled={!showsTime}
+                />
+              </label>
+              <label>
+                Koniec
+                <input
+                  name="end"
+                  type="text"
+                  inputMode="text"
+                  pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+                  title="Format 24-godzinny, np. 17:00"
+                  maxLength={5}
+                  defaultValue={state.end || end || draft?.end || '17:00'}
+                  required={showsTime}
+                  disabled={!showsTime}
+                />
+              </label>
+            </div>
           )}
           {kind === 'habit' ? (
             <fieldset>
@@ -311,10 +523,10 @@ export function Editor({
             </fieldset>
           ) : (
             <label>
-              Notatka
+              {kind === 'note' ? 'Treść' : 'Notatka'}
               <textarea
                 name="notes"
-                defaultValue={task?.notes ?? event?.notes}
+                defaultValue={task?.notes ?? event?.notes ?? note?.body}
                 rows={3}
                 maxLength={4000}
               />

@@ -7,9 +7,10 @@ import { initializeData } from './data/db'
 import './styles.css'
 
 const theme = localStorage.getItem('life-planner-theme')
-document.documentElement.dataset.theme =
-  theme ??
-  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
+document
+  .querySelector('meta[name="theme-color"]')
+  ?.setAttribute('content', theme === 'light' ? '#F5F5F6' : '#101012')
 
 const root = createRoot(document.getElementById('root')!)
 initializeData()
