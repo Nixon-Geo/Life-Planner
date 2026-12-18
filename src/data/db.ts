@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import { shiftDay, todayKey } from '../lib/dates'
 
 import type { Category, CategoryStyle } from './categories'
+import type { LessonStatus, StoredSchoolEntry } from './school'
 
 export type { Category } from './categories'
 
@@ -51,6 +52,7 @@ export interface PlannerEvent extends RecordMeta {
   end: string
   allDay: boolean
   activity?: ActivityKind
+  schoolStatus?: LessonStatus
   completedOn?: string
   category: Category
   notes: string
@@ -82,6 +84,7 @@ export const db = new Dexie('life-planner') as Dexie & {
   notes: EntityTable<Note, 'id'>
   habits: EntityTable<Habit, 'id'>
   habitLogs: Dexie.Table<HabitLog, [string, string]>
+  schoolEntries: EntityTable<StoredSchoolEntry, 'key'>
   settings: EntityTable<{ key: string; value: string }, 'key'>
 }
 
@@ -100,6 +103,10 @@ db.version(2).stores({
 
 db.version(3).stores({
   categoryStyles: 'id, updatedAt',
+})
+
+db.version(4).stores({
+  schoolEntries: 'key, kind, day',
 })
 
 export function recordMeta(existing?: RecordMeta): RecordMeta {
@@ -131,6 +138,7 @@ export async function toggleEvent(id: string) {
     .where('id')
     .equals(id)
     .modify((event) => {
+      if (event.schoolStatus === 'cancelled') return
       event.completedOn = event.completedOn ? '' : todayKey()
       event.updatedAt = new Date().toISOString()
     })

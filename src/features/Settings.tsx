@@ -2,6 +2,7 @@ import { Cloud, Download, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { CardHeading } from '../components/ui'
 import { CategorySettings } from './CategorySettings'
+import { SchoolIntegration } from './school/SchoolIntegration'
 
 export type Theme = 'light' | 'dark'
 
@@ -89,6 +90,10 @@ export function Settings({
           </section>
         )}
       </div>
+      <div className="integration-heading">
+        <h2>Integracje</h2>
+      </div>
+      <SchoolIntegration />
       <CategorySettings />
     </>
   )

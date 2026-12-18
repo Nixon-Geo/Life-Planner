@@ -10,7 +10,7 @@ import { Timeline } from '../components/Timeline'
 import { CategoryBadge } from '../components/CategoryVisuals'
 import { isHabitDue, type Habit, type HabitLog, type Task } from '../data/db'
 import { capitalize, dateLabel, shiftDay, shortDate } from '../lib/dates'
-import type { ScheduleItem } from './calendarLogic'
+import { isCancelled, type ScheduleItem } from './calendarLogic'
 
 export interface TodayProps {
   today: string
@@ -72,11 +72,18 @@ export function Today({
   const history = dayItems.filter((item) => !item.allDay && item.end <= time)
   const current = dayItems.filter((item) => item.allDay || item.end > time)
   const next = current.find(
-    (item) => !item.allDay && item.start > time && !item.completedOn,
+    (item) =>
+      !item.allDay &&
+      item.start > time &&
+      !item.completedOn &&
+      !isCancelled(item),
   )
   const lessons = dayItems.filter(
     (item) =>
-      item.kind === 'event' && item.entry.activity === 'lesson' && !item.allDay,
+      item.kind === 'event' &&
+      item.entry.activity === 'lesson' &&
+      !item.allDay &&
+      !isCancelled(item),
   )
   const schoolHours =
     lessons.length &&
@@ -90,7 +97,9 @@ export function Today({
   )
   const doneHabits = dayHabits.filter((habit) => checks.has(habit.id)).length
   const doneTasks = relevant.filter((task) => task.completedOn).length
-  const events = dayItems.filter((item) => item.kind === 'event')
+  const events = dayItems.filter(
+    (item) => item.kind === 'event' && !isCancelled(item),
+  )
   const planned = relevant.length + events.length
   const done = doneTasks + events.filter((item) => item.completedOn).length
   const percent = planned ? Math.round((done / planned) * 100) : 0
@@ -100,6 +109,7 @@ export function Today({
         item.day > today &&
         item.day <= shiftDay(today, 30) &&
         !item.completedOn &&
+        !isCancelled(item) &&
         (item.kind === 'due' ||
           (item.kind === 'slot' && item.entry.due === item.day) ||
           (item.kind === 'event' &&

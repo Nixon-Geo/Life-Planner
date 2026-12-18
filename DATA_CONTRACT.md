@@ -58,3 +58,29 @@ Poniższy format jest projektem etapu 2. Interfejs importu i eksportu jeszcze go
 - Import po podglądzie obejmie jedną transakcję i dziennik zmian umożliwiający cofnięcie bez nadpisania późniejszych edycji. Obsługa celów rozszerzy format po ustaleniu ich modelu.
 - Eksport kontekstu ma osobny typ dokumentu. Obejmuje wybrany okres, wpisy, dostępne przedziały, otwarte obowiązki i odpowiednie preferencje oraz agregaty. Wysyłka do ChatGPT jest świadomą akcją użytkownika.
 - Kopia zapasowa ma osobny format z wersją schematu oraz pełnym zestawem tabel. ICS dotyczy wydarzeń. `UID` i `RECURRENCE-ID` posłużą do uzgadniania wpisów importowanych ponownie. Zewnętrzne mapowania i rewizje synchronizacji dodamy przed uruchomieniem integracji.
+
+## Import szkolny · obsługiwany format v1
+
+W ustawieniach integracji można wczytać plik UTF-8 o rozmiarze do 2 MB i z maksymalnie 5000 wpisami. Plik jest odczytywany przez przeglądarkę. Szkolny JSON jest formatem Life OS. Dostępność oficjalnych eksportów zależy od szkoły i używanych przez nią narzędzi.
+
+```json
+{
+  "format": "life-os-school",
+  "version": 1,
+  "source": "lublin-moj-plan",
+  "exportedAt": "2027-01-11T08:30:00Z",
+  "entries": [
+    { "kind": "lesson", "id": "l-12-1", "day": "2027-01-12", "subject": "Matematyka", "title": "Matematyka · zastępstwo", "start": "08:00", "end": "08:45", "status": "substitution" },
+    { "kind": "assessment", "id": "s-12", "day": "2027-01-12", "subject": "Biologia", "title": "Kartkówka z biologii", "type": "quiz" },
+    { "kind": "homework", "id": "h-12", "day": "2027-01-13", "subject": "Geografia", "title": "Oddać mapę", "notes": "Format A4" },
+    { "kind": "grade", "id": "g-7", "day": "2027-01-11", "subject": "Biologia", "value": "4+" },
+    { "kind": "attendance", "id": "f-8", "day": "2027-01-11", "subject": "Matematyka", "status": "excused" }
+  ]
+}
+```
+
+- `source` to stały identyfikator dokumentów tego samego źródła, do 64 znaków z zakresu `a-z`, cyfr, `_` i `-`. `exportedAt` to znacznik UTC. Każdy wpis wymaga stałych wartości `kind` i `id`, przedmiotu i daty. Wyeksportowane później dane z tym samym identyfikatorem aktualizują istniejący wpis.
+- `lesson` wymaga tytułu. `status` może być `scheduled`, `substitution` albo `cancelled`. `assessment` wymaga tytułu i typu `exam` lub `quiz`, status opcjonalny `scheduled` albo `cancelled`. Godziny podaje się razem lub pomija obie. `homework` wymaga tytułu, a `day` jest terminem. `grade` wymaga tekstowego `value`. `attendance` przyjmuje `present`, `absent`, `excused`, `late`, `excusedLate` albo `released`. Wszystkie wpisy mogą mieć `notes`.
+- ICS obsługuje jednokrotne `VEVENT` o pełnym opisie i stabilnym `UID`, w tym zapis `TZID=Europe/Warsaw`, UTC, godzinę lokalną bez strefy i dzień całodniowy. Można importować pliki z rozpisanymi wystąpieniami. Serie cykliczne i wydarzenia wielodniowe są odrzucane. Odwołanie istniejącego wydarzenia wymaga pełnego wpisu z tym samym UID i `STATUS:CANCELLED`. Nazwa zaczynająca się od „Zastępstwo” oznacza zastępstwo. Tytuły ze słowami „sprawdzian” lub „kartkówka” trafiają do odpowiedniego typu.
+- Powtórzenie importu z tym samym źródłem i ID nie tworzy duplikatów. ICS używa źródła `ics-lublin` oraz identyfikatora UID z ewentualnym identyfikatorem wystąpienia. JSON i ICS mają niezależne źródła, więc najlepiej ponawiać import planu w tym samym formacie. Brak wpisu w pliku nie usuwa go z aplikacji. Lekcję odwołuje jawna zmiana statusu.
+- W Dexie v4 tabela `schoolEntries` przechowuje migawkę ostatnio odczytanych pól, identyfikator i datę rewizji źródła. Wydarzenia i zadania używają klucza bazującego na źródle, rodzaju i identyfikatorze. Import potwierdzony przez użytkownika jest transakcyjny. Starsza znana wersja jest pomijana. Aktualizacja zachowuje lokalne edycje, zaplanowany blok i status wykonania. Oceny i frekwencja nie tworzą aktywności kalendarzowych.

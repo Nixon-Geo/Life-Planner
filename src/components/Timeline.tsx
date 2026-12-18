@@ -8,6 +8,7 @@ import {
 } from './CategoryVisuals'
 import {
   hasConflict,
+  isCancelled,
   scheduleKey,
   scheduleType,
   type ScheduleItem,
@@ -60,19 +61,29 @@ function TimelineRow({
   onEdit: (item: ScheduleItem, focusTime?: boolean) => void
   onToggle: (item: ScheduleItem) => void
 }) {
+  const cancelled = isCancelled(item)
   const active = Boolean(
+    !cancelled &&
     currentTime &&
     !item.allDay &&
     item.start <= currentTime &&
     currentTime < item.end,
   )
-  const status = active ? 'Teraz' : next ? 'Następne' : undefined
+  const status = cancelled
+    ? 'Odwołane'
+    : item.kind === 'event' && item.entry.schoolStatus === 'substitution'
+      ? 'Zastępstwo'
+      : active
+        ? 'Teraz'
+        : next
+          ? 'Następne'
+          : undefined
   const category = useCategory(item.category)
   const done = Boolean(item.completedOn)
   const kind = item.kind === 'event' ? 'wydarzenie' : 'zadanie'
   return (
     <li
-      className={`timeline-row category-tinted ${active ? 'timeline-now' : ''} ${done ? 'row-done' : ''}`}
+      className={`timeline-row category-tinted ${active ? 'timeline-now' : ''} ${done || cancelled ? 'row-done' : ''}`}
       style={categoryVariables(category)}
     >
       <span className="timeline-time">
@@ -103,7 +114,7 @@ function TimelineRow({
         </span>
       </button>
       <CategoryBadge category={item.category} />
-      {!item.allDay && (
+      {!item.allDay && !cancelled && (
         <button
           className="icon-button timeline-edit"
           aria-label={`Zmień godzinę: ${item.title}`}
@@ -112,11 +123,13 @@ function TimelineRow({
           <Clock3 size={16} />
         </button>
       )}
-      <CheckButton
-        checked={done}
-        title={`Wykonanie: ${item.title}`}
-        onClick={() => onToggle(item)}
-      />
+      {!cancelled && (
+        <CheckButton
+          checked={done}
+          title={`Wykonanie: ${item.title}`}
+          onClick={() => onToggle(item)}
+        />
+      )}
     </li>
   )
 }

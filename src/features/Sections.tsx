@@ -14,6 +14,7 @@ import { CategoryBadge } from '../components/CategoryVisuals'
 import type { ActivityKind, Note } from '../data/db'
 import { shortDate } from '../lib/dates'
 import type { ScheduleItem } from './calendarLogic'
+import { SchoolResults } from './school/SchoolResults'
 
 export function SectionLinks({ section }: { section: 'growth' | 'more' }) {
   const links =
@@ -109,6 +110,7 @@ export function School({
           <Empty>Brak lekcji i terminów szkolnych od dziś.</Empty>
         )}
       </section>
+      <SchoolResults />
     </>
   )
 }

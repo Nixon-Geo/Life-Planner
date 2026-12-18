@@ -13,7 +13,12 @@ import {
   shortDate,
   weekStart,
 } from '../lib/dates'
-import { freeSlots, scheduleKey, type ScheduleItem } from './calendarLogic'
+import {
+  freeSlots,
+  isCancelled,
+  scheduleKey,
+  type ScheduleItem,
+} from './calendarLogic'
 
 const modes = {
   day: 'Dzień',
@@ -188,7 +193,11 @@ export function Calendar({
                         <CategoryCell
                           key={scheduleKey(item)}
                           category={item.category}
-                          title={item.title}
+                          title={
+                            isCancelled(item)
+                              ? `Odwołane: ${item.title}`
+                              : item.title
+                          }
                         />
                       ))}
                       {entries.length > limit && (

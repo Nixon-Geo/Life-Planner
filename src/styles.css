@@ -338,3 +338,28 @@ em { font-style: normal; color: var(--danger); }
   .habit-name .category-icon { display: none; }
   .category-form input, .category-form select { font-size: 16px; }
 }
+
+.integration-heading { margin: 20px 0 8px; }
+.integration-heading h2 { font-size: 19px; }
+.school-integration p, .school-import-types label, .school-file { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.school-integration p + p { margin-top: 5px; }
+.school-integration .form-error { color: var(--danger); }
+.school-integration [role='status']:not(:empty) { margin-top: 8px; }
+.school-import-types { display: flex; flex-wrap: wrap; gap: 7px 15px; border: 0; padding: 0; margin: 12px 0; }
+.school-import-types legend { margin-bottom: 5px; }
+.school-import-types label { display: inline-flex; align-items: center; gap: 5px; }
+.school-import-types input { accent-color: var(--primary); }
+.school-file { display: grid; gap: 4px; max-width: 430px; font-weight: 650; }
+.school-file input { min-width: 0; font-size: 13px; }
+.school-file input::file-selector-button { cursor: pointer; color: var(--ink); background: var(--surface-alt); border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 9px; margin-right: 7px; }
+.school-import-preview { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
+.school-import-preview h3 { margin: 0 0 4px; font-size: 15px; }
+.school-import-preview ul, .school-results ul { list-style: none; margin: 8px 0; padding: 0; }
+.school-import-preview li, .school-results li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.school-import-preview li > span { min-width: 47px; color: var(--muted); }
+.school-import-preview li small { margin-left: auto; text-align: right; color: var(--muted); }
+.school-import-preview .inline-actions { margin-top: 8px; }
+.school-results { margin-top: 12px; }
+.school-results .empty { margin-top: 8px; }
+.school-result-value { max-width: 42%; color: var(--ink); text-align: right; }
+.school-link { text-decoration: underline; }

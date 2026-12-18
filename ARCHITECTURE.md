@@ -22,9 +22,24 @@ Nawigacja, przyciski i wspólne powierzchnie używają neutralnych tokenów obu 
 - Kopie i synchronizacja pozostałych danych mogą używać `drive.appdata` i `appDataFolder`, z kontrolą rewizji i konfliktów. Supabase Free to alternatywa do decyzji, jeśli okażą się potrzebne własne API lub konto wielourządzeniowe. Wymaga oceny limitów, izolacji przez RLS i zgody na zmianę architektury. Podstawowe funkcje pozostaną dostępne bez konta.
 - Zachowujemy rozdzielenie dokumentu planu, stanu wykonania i mapowania identyfikatorów zewnętrznych. Przy zmianach przyszłych terminów historia wykonania pozostaje w bazie. Synchronizacja wymagająca OAuth odbywa się w otwartej aplikacji.
 
-## EduVULCAN i Lublin · wstępna ocena
+## EduVULCAN i Lublin
 
 - Publiczny projekt `09kz/eduvulcan-api` ma ostatni push z 1 września 2026 r. Autor deklaruje test planu, zastępstw i ICS w Lublinie z tego dnia i wskazuje dedykowaną infrastrukturę miasta. Dla ocen, prac domowych i sprawdzianów opisano wtedy puste odpowiedzi, więc kompatybilność rzeczywistych wpisów tych typów nadal wymaga potwierdzenia. [Repozytorium i opis testów](https://github.com/09kz/eduvulcan-api)
 - Plik licencji zawiera tekst MIT. Obejmuje kod projektu. Warunki dostępu do danych i usług dziennika wymagają osobnego sprawdzenia. [LICENSE](https://github.com/09kz/eduvulcan-api/blob/main/LICENSE)
 - Projekt używa nieoficjalnego interfejsu mobilnego, uruchamia serwer Node i przechowuje długotrwałe poświadczenia urządzenia na dysku. Zdalna subskrypcja opisana w README dodatkowo używa klucza w URL. Te ograniczenia wykluczają bezpośrednie włączenie projektu do statycznej aplikacji w tej formie. Ocena opiera się na materiałach publicznych i nie obejmuje prób logowania ani testów na danych ucznia. [Opis architektury i bezpieczeństwa](https://github.com/09kz/eduvulcan-api#bezpieczenstwo-i-prywatnosc)
 - Etap szkolny powinien zacząć się od lokalnego importu dozwolonych plików ICS lub CSV oraz ręcznej edycji. Dla integracji automatycznej warunkiem jest stabilny kanał zgodny z zasadami EduVULCAN i szkoły w Lublinie.
+
+### Regulamin i obecny zakres
+
+Regulamin serwisu obowiązujący od 15.08.2026 r., rozdział II ust. 15, ogranicza dostęp do konta eduVULCAN przez inne oprogramowanie niż standardowa przeglądarka. Repozytorium referencyjne używa nieoficjalnego interfejsu urządzenia, a licencja MIT nie udziela uprawnień do korzystania z usługi dziennika. Repozytorium nie ma opublikowanych wydań, a sprawdzona głowa `main` to `1caedeff` z 1.09.2026 r. Dane o kompatybilności w Lublinie pochodzą z opisu autora. [Regulamin eduVULCAN](https://eduvulcan.pl/dokumenty/regulamin) · [Ostatni sprawdzony commit projektu referencyjnego](https://github.com/09kz/eduvulcan-api/commit/1caedeff1a137c103f853959a2509e1b6456410e)
+
+Life OS obsługuje ręczny import dozwolonych plików ICS i własnego szkolnego JSON bez połączenia z dziennikiem ani przekazywania plików na serwer. Biblioteka ical.js jest pobierana wraz z produkcyjną pamięcią podręczną PWA, więc kolejne importy mogą działać bez sieci. Nie sprawdzano logowania, dostępu do danych ucznia ani dostępności eksportu w konkretnym lubelskim koncie. [Format plików](DATA_CONTRACT.md#import-szkolny--obsługiwany-format-v1)
+
+### Propozycja zaplecza po uzyskaniu oficjalnego dostępu
+
+1. Potwierdzić z VULCAN lub szkołą w Lublinie, czy udostępnia zatwierdzony interfejs odczytu lub regularny eksport. Ustalić zakres danych, warunki autoryzacji oraz ograniczenia częstości. Licencja biblioteki ani postawienie serwera nie zastępują tej zgody.
+2. Jeśli pojawi się oficjalne API, przetestować je najpierw lokalnie bez kosztów. Dla synchronizacji bez włączonego komputera można ocenić osobny Cloudflare Worker w planie Free z harmonogramem raz na godzinę. GitHub Pages nadal serwuje interfejs. Przed włączeniem zaplecza należy potwierdzić dostępne limity darmowego planu i dopasować harmonogram do limitów dostawcy danych. [Cennik Workers](https://developers.cloudflare.com/workers/platform/pricing/) · [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+3. Dane autoryzacyjne dziennika umieścić wyłącznie w magazynie sekretów zaplecza. Zaplecze wymaga logowania i sprawdzenia uprawnienia do konkretnego profilu przy każdym żądaniu. Ograniczony CORS może wspierać konfigurację, ale nie zastępuje uwierzytelnienia. Prywatne odpowiedzi powinny mieć `Cache-Control: no-store`. Wyłączyć logowanie treści, sekretów i identyfikatorów ucznia.
+4. Najpierw przetestować ręczne pobranie z kontem użytkownika. Do automatycznego odświeżania potrzebna jest trwała i dozwolona autoryzacja, prywatna izolowana migawka i obsługa błędów oraz limitów. Gdy plan darmowy lub warunki VULCAN na to nie pozwalają, zachować lokalny import.
+
+Zaplecze nie zostało utworzone ani wdrożone.

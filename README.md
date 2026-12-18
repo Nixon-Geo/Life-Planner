@@ -32,6 +32,10 @@ Life OS uruchamia się domyślnie w ciemnym motywie Graphite Multicolor. Jeśli 
 
 Przycisk **+** otwiera formularz ręczny i pole dla krótkich poleceń po polsku, np. „Jutro o 17 trening przez godzinę”, „W środę sprawdzian z matematyki”, „W piątek oddać projekt z angielskiego” lub „Przenieś jutrzejszy trening na 18”. Rozpoznanie wypełnia pola do sprawdzenia i zapisania. Bez daty używany jest domyślny dzień formularza. Wydarzenie z godziną początkową bez czasu trwania ma domyślnie godzinę. Możesz używać dyktowania klawiatury systemowej.
 
+## Dane szkolne eduVULCAN
+
+Otwórz **Więcej → Ustawienia i integracje → eduVULCAN · Lublin**. Wybierz posiadany dozwolony plik kalendarza ICS lub przygotowany szkolny JSON, zaznacz rodzaje danych, sprawdź podgląd i zastosuj import. Plan, sprawdziany i zadania pojawią się w kalendarzu. Oceny i frekwencja są w zakładce **Szkoła**. Dane zostają w tej przeglądarce i są dostępne offline. Aby zaktualizować wpisy, zaimportuj nowszy plik z tymi samymi identyfikatorami. [Przykładowy format JSON i parametry ICS](DATA_CONTRACT.md#import-szkolny--obsługiwany-format-v1)
+
 ## Publikacja na GitHub Pages
 
 Istniejące repozytorium `Nixon-Geo/Life-Planner` publikuje zmiany gałęzi `main` automatycznie. Poniższe kroki służą konfiguracji nowego repozytorium.
