@@ -4,7 +4,7 @@ React, TypeScript, Vite i Dexie składają statyczną aplikację na GitHub Pages
 
 ## Wspólny harmonogram
 
-`src/data/db.ts` zawiera schemat i operacje transakcyjne. Schemat v2 dodaje tabelę notatek oraz indeks `slot.day`, a v3 przechowuje nadpisania kolorów i ikon oraz kategorie użytkownika. Pola nowe dla zadań i wydarzeń są opcjonalne, więc zachowujemy dotychczasowe rekordy, identyfikatory oraz dziennik nawyków. Model jest opisany w DATA_CONTRACT.md.
+`src/data/db.ts` zawiera schemat i operacje transakcyjne. Schemat v2 dodaje tabelę notatek oraz indeks `slot.day`, v3 przechowuje nadpisania kolorów i ikon oraz kategorie użytkownika, a v4 dodaje tabelę importu szkolnego. Pola nowe dla zadań i wydarzeń są opcjonalne, więc zachowujemy dotychczasowe rekordy, identyfikatory oraz dziennik nawyków. Model jest opisany w DATA_CONTRACT.md.
 
 `src/features/calendarLogic.ts` projektuje wydarzenia, bloki zadań i terminy do wspólnej listy. Blok jest polem zadania, dlatego edycja i wykonanie odnoszą się do tego samego rekordu w Dzisiaj, w kalendarzu i na liście zadań. Termin i dzień wykonania mogą być różne. Konflikty porównują zakresy czasowe tego samego dnia, również przy włączonym filtrze kategorii. Bieżące i minione aktywności zależą od czasu Europe/Warsaw. Wykonanie wymaga działania użytkownika. Pierwsze ustawienie okna wolnych godzin to 07:00–22:00. Wydarzenie całodniowe traktujemy tam jako zajęcie dnia, a termin zadania nie rezerwuje czasu.
 
