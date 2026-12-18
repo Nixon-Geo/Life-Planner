@@ -160,6 +160,8 @@ export function Editor({
           day: field('day'),
           allDay,
           activity,
+          shareWithGoogle:
+            event?.shareWithGoogle || values.get('shareWithGoogle') === 'on',
           start,
           end,
           notes: field('notes'),
@@ -466,6 +468,19 @@ export function Editor({
               Wydarzenie całodniowe
             </label>
           )}
+          {kind === 'event' &&
+            !event?.id.startsWith('example-') &&
+            !event?.id.startsWith('edu:') && (
+              <label className="checkbox-field">
+                <input
+                  name="shareWithGoogle"
+                  type="checkbox"
+                  defaultChecked={event?.shareWithGoogle}
+                  disabled={event?.shareWithGoogle}
+                />
+                Synchronizuj z kalendarzem LifeOS w Google
+              </label>
+            )}
           {(kind === 'event' || kind === 'task') && (
             <div className="form-grid" hidden={!showsTime}>
               <label>

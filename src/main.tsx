@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import { App } from './App'
+import { GoogleBridge } from './features/google/GoogleBridge'
 import { initializeData } from './data/db'
 import './styles.css'
 
@@ -17,7 +18,9 @@ initializeData()
   .then(() => {
     root.render(
       <React.StrictMode>
-        <App />
+        <GoogleBridge>
+          <App />
+        </GoogleBridge>
       </React.StrictMode>,
     )
   })

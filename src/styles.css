@@ -363,3 +363,19 @@ em { font-style: normal; color: var(--danger); }
 .school-results .empty { margin-top: 8px; }
 .school-result-value { max-width: 42%; color: var(--ink); text-align: right; }
 .school-link { text-decoration: underline; }
+
+.google-fields, .google-binding, .google-actions, .google-conflict { margin-top: 9px; }
+.google-fields { display: grid; max-width: 520px; gap: 7px; }
+.google-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.google-fields input:not([type='checkbox']) { min-width: 0; width: 100%; padding: 8px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--surface-alt); color: var(--ink); }
+.google-fields .google-checkbox { display: flex; align-items: center; gap: 5px; }
+.google-checkbox input { accent-color: var(--primary); }
+.google-binding { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.google-actions a { font-size: 12px; }
+.google-conflict { padding-top: 8px; border-top: 1px solid var(--line); }
+.google-conflict .inline-actions { margin-top: 5px; }
+.school-integration + .school-integration { margin-top: 10px; }
+.calendar-sync-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.google-conflict-version { padding-top: 5px; overflow-wrap: anywhere; }
+.google-conflict-version summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.google-conflict-version details p { white-space: pre-wrap; }

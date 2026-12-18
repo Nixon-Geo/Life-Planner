@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import { shiftDay, todayKey } from '../lib/dates'
 
 import type { Category, CategoryStyle } from './categories'
+import type { CalendarBinding, CalendarLink } from './googleCalendar'
 import type { LessonStatus, StoredSchoolEntry } from './school'
 
 export type { Category } from './categories'
@@ -53,6 +54,7 @@ export interface PlannerEvent extends RecordMeta {
   allDay: boolean
   activity?: ActivityKind
   schoolStatus?: LessonStatus
+  shareWithGoogle?: boolean
   completedOn?: string
   category: Category
   notes: string
@@ -84,6 +86,8 @@ export const db = new Dexie('life-planner') as Dexie & {
   notes: EntityTable<Note, 'id'>
   habits: EntityTable<Habit, 'id'>
   habitLogs: Dexie.Table<HabitLog, [string, string]>
+  googleBindings: EntityTable<CalendarBinding, 'key'>
+  googleLinks: EntityTable<CalendarLink, 'localId'>
   schoolEntries: EntityTable<StoredSchoolEntry, 'key'>
   settings: EntityTable<{ key: string; value: string }, 'key'>
 }
@@ -107,6 +111,11 @@ db.version(3).stores({
 
 db.version(4).stores({
   schoolEntries: 'key, kind, day',
+})
+
+db.version(5).stores({
+  googleBindings: 'key',
+  googleLinks: 'localId, calendarId, &[calendarId+remoteId]',
 })
 
 export function recordMeta(existing?: RecordMeta): RecordMeta {

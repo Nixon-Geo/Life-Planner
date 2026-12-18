@@ -34,6 +34,7 @@ import {
   type TimeSlot,
 } from './data/db'
 import { Calendar } from './features/Calendar'
+import { useGoogleBridge } from './features/google/GoogleBridge'
 import { Editor, type EditorState } from './features/Editor'
 import { Habits } from './features/Habits'
 import { Settings, type Theme } from './features/Settings'
@@ -73,6 +74,7 @@ function currentPage(): Page {
 }
 
 export function App() {
+  const google = useGoogleBridge()
   const [page, setPage] = useState<Page>(currentPage)
   const [theme, setTheme] = useState<Theme>(
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
@@ -466,6 +468,7 @@ export function App() {
             today={today}
             onClose={() => setEditor(undefined)}
             onSaved={(text) => {
+              if (editor.kind === 'event') google.syncSoon()
               setEditor(undefined)
               setMessage(text)
             }}

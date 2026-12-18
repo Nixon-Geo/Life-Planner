@@ -1,18 +1,20 @@
 # Kontrakt danych Life OS
 
-## Obowiązujący model lokalny · Dexie v4
+## Obowiązujący model lokalny · Dexie v5
 
 Baza `life-planner`. Daty w `YYYY-MM-DD` i godziny w `HH:mm` odnoszą się do Europe/Warsaw. Daty wykonania to dzień warszawski, a znaczniki utworzenia i ostatniej zmiany są w UTC w formacie ISO 8601. Przedział godzin jest lewostronnie domknięty. Początek musi poprzedzać koniec w ramach jednego dnia.
 
 | Zbiór | Klucz | Najważniejsze pola |
 | --- | --- | --- |
 | `tasks` | `id` | `title`, `category`, `priority`, `notes`, opcjonalny termin `due` (`''` oznacza brak), niezależny `slot: {day,start,end}` lub `null`, `completedOn` |
-| `events` | `id` | `title`, `category`, `day`, `start`, `end`, `allDay`, `notes`, opcjonalne `activity`, `completedOn` i `schoolStatus` |
+| `events` | `id` | `title`, `category`, `day`, `start`, `end`, `allDay`, `notes`, opcjonalne `activity`, `completedOn`, `schoolStatus` i `shareWithGoogle` |
 | `habits` | `id` | `title`, `category`, `weekdays` (0 oznacza niedzielę), `startDay` |
 | `habitLogs` | `[habitId,day]` | Wpis oznacza wykonanie w danym dniu, zawiera `updatedAt` |
 | `notes` | `id` | `title`, `body`, `category` |
 | `categoryStyles` | `id` | Opcjonalne nadpisania kategorii wbudowanych oraz własne definicje. Pola `label`, `color` (`#RRGGBB`), `icon` (klucz katalogu lub `symbol:<tekst>`) i `updatedAt` |
 | `schoolEntries` | `key` | Wpis z importu szkolnego, źródło i ostatnia znana rewizja |
+| `googleBindings` | `key` | Publiczny Client ID, identyfikator konta i kalendarza, znacznik przyrostowy i data synchronizacji |
+| `googleLinks` | `localId` | ID wydarzenia w Google, kalendarz, ETag, ostatnia wspólna migawka i opcjonalny konflikt |
 | `settings` | `key` | `value`, m.in. stan fikcyjnych danych startowych |
 
 Identyfikator rekordu jest stały. Wpisy ręczne używają UUID, a szkolne identyfikatora zależnego od źródła. Kategoria użytkownika ma klucz `custom-<UUID>`. Wbudowane klucze kategorii pozostają stabilne, także jeśli użytkownik zmieni ich wygląd. Dane przykładowe używają prefiksu `example-`. Brak pól `slot`, `activity` lub `completedOn` we wcześniejszych rekordach oznacza odpowiednio brak bloku, domyślny typ wydarzenia i brak wykonania. Terminy i bloki zadań wyświetlane w kalendarzu nie są osobnymi rekordami. Wykonanie zapisuje się po świadomym oznaczeniu, niezależnie od godziny zakończenia.
@@ -85,3 +87,5 @@ W ustawieniach integracji można wczytać plik UTF-8 o rozmiarze do 2 MB i z mak
 - ICS obsługuje jednokrotne `VEVENT` o pełnym opisie i stabilnym `UID`, w tym zapis `TZID=Europe/Warsaw`, UTC, godzinę lokalną bez strefy i dzień całodniowy. Można importować pliki z rozpisanymi wystąpieniami. Serie cykliczne i wydarzenia wielodniowe są odrzucane. Odwołanie istniejącego wydarzenia wymaga pełnego wpisu z tym samym UID i `STATUS:CANCELLED`. Nazwa zaczynająca się od „Zastępstwo” oznacza zastępstwo. Tytuły ze słowami „sprawdzian” lub „kartkówka” trafiają do odpowiedniego typu.
 - Powtórzenie importu z tym samym źródłem i ID nie tworzy duplikatów. ICS używa źródła `ics-lublin` oraz identyfikatora UID z ewentualnym identyfikatorem wystąpienia. JSON i ICS mają niezależne źródła, więc najlepiej ponawiać import planu w tym samym formacie. Brak wpisu w pliku nie usuwa go z aplikacji. Lekcję odwołuje jawna zmiana statusu.
 - W Dexie v4 tabela `schoolEntries` przechowuje migawkę ostatnio odczytanych pól, identyfikator i datę rewizji źródła. Wydarzenia i zadania używają klucza bazującego na źródle, rodzaju i identyfikatorze. Import potwierdzony przez użytkownika jest transakcyjny. Starsza znana wersja jest pomijana. Aktualizacja zachowuje lokalne edycje, zaplanowany blok i status wykonania. Oceny i frekwencja nie tworzą aktywności kalendarzowych.
+
+Synchronizacja Google używa pól `title`, `day`, `start`, `end`, `allDay` i `notes`. Token OAuth jest tylko w pamięci. Powiązanie pozostaje po usunięciu zdarzenia lokalnie aż do potwierdzonego usunięcia po drugiej stronie. Pusty ETag oznacza utrwaloną, oczekującą operację utworzenia.

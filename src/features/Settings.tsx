@@ -1,7 +1,8 @@
-import { Cloud, Download, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
+import { Download, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { CardHeading } from '../components/ui'
 import { CategorySettings } from './CategorySettings'
+import { GoogleCalendarSettings } from './google/GoogleCalendarSettings'
 import { SchoolIntegration } from './school/SchoolIntegration'
 
 export type Theme = 'light' | 'dark'
@@ -59,13 +60,6 @@ export function Settings({
             </p>
           )}
         </section>
-        <section className="card">
-          <CardHeading icon={<Cloud size={18} />} title="Integracje Google" />
-          <p>
-            Integracje z Kalendarzem Google i Dyskiem Google są planowane. W tej
-            wersji wpisy są zapisywane w tej przeglądarce.
-          </p>
-        </section>
         {examples && (
           <section className="card">
             <CardHeading icon={<Trash2 size={18} />} title="Przykładowe dane" />
@@ -93,6 +87,7 @@ export function Settings({
       <div className="integration-heading">
         <h2>Integracje</h2>
       </div>
+      <GoogleCalendarSettings />
       <SchoolIntegration />
       <CategorySettings />
     </>

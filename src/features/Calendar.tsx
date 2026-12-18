@@ -1,5 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useGoogleBridge } from './google/GoogleBridge'
 import { CardHeading, Empty } from '../components/ui'
 import { Timeline } from '../components/Timeline'
 import { CategoryCell, useCategories } from '../components/CategoryVisuals'
@@ -50,6 +51,7 @@ export function Calendar({
   onTask: (day: string) => void
 }) {
   const categories = useCategories()
+  const google = useGoogleBridge()
   const [day, setDay] = useState(today)
   const [mode, setMode] = useState<Mode>('day')
   const [category, setCategory] = useState<Category | ''>('')
@@ -110,6 +112,28 @@ export function Calendar({
           </button>
         </div>
       </div>
+      {google.binding && (
+        <div className="calendar-sync-bar">
+          {google.connected ? (
+            <button
+              className="secondary small-button"
+              disabled={google.busy}
+              onClick={() => void google.sync()}
+            >
+              Synchronizuj z Google
+            </button>
+          ) : (
+            <a className="school-link" href="#settings">
+              Połącz sesję Google Calendar
+            </a>
+          )}
+          {google.error ? (
+            <span role="alert">{google.error}</span>
+          ) : (
+            google.message && <span role="status">{google.message}</span>
+          )}
+        </div>
+      )}
       <section className="card calendar-card">
         <div className="calendar-toolbar">
           <div className="period-controls">
