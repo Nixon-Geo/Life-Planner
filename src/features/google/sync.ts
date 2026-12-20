@@ -13,6 +13,7 @@ import {
   type CalendarApi,
 } from './api'
 import type { GoogleSession } from './auth'
+import { inferActivity, inferCategory } from '../capture'
 
 const same = (left: CalendarFields, right: CalendarFields) =>
   left.title === right.title &&
@@ -25,14 +26,6 @@ const same = (left: CalendarFields, right: CalendarFields) =>
 export function calendarFields(event: PlannerEvent): CalendarFields {
   const { title, day, start, end, allDay, notes } = event
   return { title, day, start, end, allDay, notes }
-}
-
-function categoryFor(event: CalendarFields) {
-  return /trening|siłowni|bieganie/iu.test(event.title)
-    ? 'sport'
-    : /nauka|powtórka|olimpiad/iu.test(event.title)
-      ? 'study'
-      : 'personal'
 }
 
 let active = false
@@ -78,11 +71,13 @@ async function applyRemote(
       updatedAt: new Date().toISOString(),
     })
   } else {
+    const activity = inferActivity(remote.fields.title)
     await db.events.add({
       ...recordMeta(),
       ...remote.fields,
       id: link.localId,
-      category: categoryFor(remote.fields),
+      activity,
+      category: inferCategory(remote.fields.title, activity),
       shareWithGoogle: true,
     })
   }
@@ -283,12 +278,21 @@ export function syncCalendar(session: GoogleSession) {
       .equals(binding.calendarId)
       .toArray()
     // Import writes precede cursor updates. Repeating a failed pass is safe because the remote ID is unique.
-    for (const link of outbound) await send(api, link)
-    const selected = (await db.events.toArray()).filter(
+    const events = await db.events.toArray()
+    const byId = new Map(events.map((event) => [event.id, event]))
+    for (const link of outbound) {
+      const event = byId.get(link.localId)
+      // Skip unchanged records in memory. send re-reads writes after any network waits.
+      if (event && link.etag && same(calendarFields(event), link.baseline))
+        continue
+      await send(api, link)
+    }
+    const selected = events.filter(
       (event) =>
         event.shareWithGoogle &&
         event.schoolStatus !== 'cancelled' &&
-        !event.id.startsWith('example-'),
+        !event.id.startsWith('example-') &&
+        !event.id.startsWith('edu:'),
     )
     const linkedIds = new Set(outbound.map((link) => link.localId))
     for (const event of selected) {
@@ -315,16 +319,24 @@ export function syncCalendar(session: GoogleSession) {
 }
 
 export function resolveCalendarConflict(
-  localId: string,
+  preview: CalendarLink,
+  revision: string | undefined,
   choice: 'local' | 'google',
 ) {
   return exclusively(async () => {
+    const { localId } = preview
     // A replacement for a remote deletion must get a fresh ID because Google keeps tombstones.
     const replacementId = `lifeos${crypto.randomUUID().replaceAll('-', '')}`
     await db.transaction('rw', [db.events, db.googleLinks], async () => {
       const link = await db.googleLinks.get(localId)
-      if (!link?.conflict) return
       const local = await db.events.get(localId)
+      if (
+        !link?.conflict ||
+        local?.updatedAt !== revision ||
+        link.etag !== preview.etag ||
+        link.conflict.kind !== preview.conflict?.kind
+      )
+        throw new Error('Wersje uległy zmianie. Sprawdź konflikt ponownie.')
       const remote = link.conflict
       if (remote.kind === 'unsupported')
         throw new Error(

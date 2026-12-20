@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useGoogleBridge } from './google/GoogleBridge'
 import { CardHeading, Empty } from '../components/ui'
 import { Timeline } from '../components/Timeline'
@@ -61,12 +61,15 @@ export function Calendar({
     mode === 'month'
       ? dateRange(weekStart(first), 42)
       : dateRange(weekStart(day), 7)
-  const allByDay = new Map<string, ScheduleItem[]>()
-  for (const item of schedule) {
-    const entries = allByDay.get(item.day) ?? []
-    entries.push(item)
-    allByDay.set(item.day, entries)
-  }
+  const allByDay = useMemo(() => {
+    const groups = new Map<string, ScheduleItem[]>()
+    for (const item of schedule) {
+      const entries = groups.get(item.day) ?? []
+      entries.push(item)
+      groups.set(item.day, entries)
+    }
+    return groups
+  }, [schedule])
   const visible = (date: string) =>
     (allByDay.get(date) ?? []).filter(
       (item) => !category || item.category === category,
@@ -112,28 +115,35 @@ export function Calendar({
           </button>
         </div>
       </div>
-      {google.binding && (
-        <div className="calendar-sync-bar">
-          {google.connected ? (
-            <button
-              className="secondary small-button"
-              disabled={google.busy}
-              onClick={() => void google.sync()}
-            >
-              Synchronizuj z Google
-            </button>
-          ) : (
-            <a className="school-link" href="#settings">
-              Połącz sesję Google Calendar
-            </a>
-          )}
-          {google.error ? (
-            <span role="alert">{google.error}</span>
-          ) : (
-            google.message && <span role="status">{google.message}</span>
-          )}
-        </div>
-      )}
+      <div className="calendar-sync-bar">
+        {google.connected ? (
+          <button
+            className="secondary small-button"
+            disabled={google.busy}
+            onClick={() => void google.sync()}
+          >
+            Synchronizuj z Google
+          </button>
+        ) : (
+          <a className="school-link" href="#settings/google">
+            {google.binding
+              ? 'Wznów sesję Google Calendar'
+              : 'Połącz Google Calendar'}
+          </a>
+        )}
+        {google.conflicts.length > 0 && (
+          <a className="school-link" href="#settings/google">
+            Rozwiąż konflikty
+          </a>
+        )}
+        {google.busy ? (
+          <span role="status">Synchronizowanie…</span>
+        ) : google.error ? (
+          <span role="alert">{google.error}</span>
+        ) : (
+          google.message && <span role="status">{google.message}</span>
+        )}
+      </div>
       <section className="card calendar-card">
         <div className="calendar-toolbar">
           <div className="period-controls">
@@ -171,6 +181,18 @@ export function Calendar({
                 </button>
               ))}
             </div>
+            <input
+              type="date"
+              className="calendar-jump"
+              aria-label="Przejdź do daty"
+              value={day}
+              min="0001-01-01"
+              max="9999-12-31"
+              onChange={(event) => {
+                if (event.target.value && event.target.validity.valid)
+                  setDay(event.target.value)
+              }}
+            />
             <select
               aria-label="Filtr kategorii"
               value={category}

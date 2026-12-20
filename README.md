@@ -24,6 +24,16 @@ Otwórz adres wskazany przez Vite. PWA wymaga HTTPS lub localhost. W Chromium na
 
 Interfejs działa po polsku, w strefie Europe/Warsaw i formacie 24-godzinnym. Ustawienia pozwalają usunąć fikcyjne dane zapisane przy pierwszym uruchomieniu. Usuwane są również zmodyfikowane przykłady, a samodzielnie dodane wpisy zostają zachowane.
 
+### Testy przeglądarkowe
+
+Po kompilacji uruchom `npm run preview -- --port 4173 --strictPort`. W osobnym terminalu z Pythonem 3.10+ i Playwright uruchom `python tests/daily.py` i `python tests/google.py`. Testy wymagają Chromium z Playwright lub ścieżki do zainstalowanego Chromium w zmiennej `CHROMIUM`. Zmienna `LIFE_OS_URL` pozwala wskazać inny lokalny adres zakończony ukośnikiem. Testy tworzą osobne profile i symulują Google. Aplikacja nie wymaga Pythona.
+
+## Plan dnia i archiwum
+
+W **Dzisiaj** przycisk **Dodaj zadanie** podpowiada dzisiejszy termin. Możesz go wyczyścić. Ikona zegara przy zaległym zadaniu pozwala wybrać nowy blok bez zmiany terminu. W kalendarzu przejdź do wybranej daty za pomocą pola daty. Na telefonie przycisk **+** jest na końcu dolnego paska.
+
+W **Więcej → Ustawienia i integracje → Archiwum danych** wybierz **Pobierz dane JSON**. Archiwum działa offline i zawiera prywatne informacje, w tym notatki oraz dane szkolne. Plik jest niezaszyfrowany. Przechowuj go w bezpiecznym miejscu. Automatyczne przywracanie archiwum jeszcze nie jest dostępne. Nie czyść danych przeglądarki.
+
 ## Motyw i kategorie
 
 Life OS uruchamia się domyślnie w ciemnym motywie Graphite Multicolor. Jeśli wcześniej zapisano wybór motywu, aplikacja go zachowuje. W **Więcej → Ustawienia i integracje → Kategorie** możesz zmienić kolor i ikonę wbudowanej kategorii lub dodać własną. Pole kodu koloru przyjmuje dowolny kolor HEX, a dla ikony można użyć katalogu albo własnego symbolu, w tym emoji.
@@ -58,7 +68,7 @@ Dane zapisane na adresie podglądu, localhost i GitHub Pages należą do osobnyc
 
 1. W [Google Cloud Console](https://console.cloud.google.com/) wybierz lub utwórz projekt i włącz **Google Calendar API**. Skonfiguruj Google Auth Platform. Jeśli zgoda jest w trybie **Testing**, dodaj swoje konto Google jako użytkownika testowego.
 2. Utwórz klienta OAuth typu **Web application**. W **Authorized JavaScript origins** wpisz `https://nixon-geo.github.io` bez ścieżki `/Life-Planner/`. Do testu lokalnego użyj dokładnego originu lokalnego, np. `http://localhost:5173`. LifeOS potrzebuje tylko publicznego **Client ID**, bez sekretu klienta.
-3. W LifeOS wybierz **Więcej → Ustawienia i integracje → Google Calendar**. Wklej Client ID, przygotuj logowanie i połącz konto. Pierwsze połączenie może utworzyć osobny kalendarz **LifeOS**. Na kolejnym urządzeniu użyj tego samego Client ID i wybierz **Użyj utworzonego wcześniej kalendarza LifeOS**, podając ID widoczne w ustawieniach pierwszego urządzenia.
+3. W LifeOS wybierz **Więcej → Ustawienia i integracje → Google Calendar**. Wklej Client ID, przygotuj logowanie i połącz konto. Pierwsze połączenie może utworzyć osobny kalendarz **LifeOS**. Na pierwszym urządzeniu rozwiń **Połącz drugie urządzenie → Kopiuj konfigurację**. Na drugim wybierz **Kalendarz → Połącz Google Calendar**, wklej skopiowany tekst w pole klienta OAuth i sprawdź, czy zaznaczone jest użycie istniejącego kalendarza. Możesz też wpisać oba identyfikatory ręcznie. Zaloguj się na to samo konto. Konfiguracja zawiera tylko dwa identyfikatory, zachowaj ją dla siebie.
 4. Wpisy z Google pojawiają się w kalendarzu LifeOS. Przy dodawaniu albo edycji własnego wydarzenia w LifeOS zaznacz **Synchronizuj z kalendarzem LifeOS w Google**, jeśli ma być przesłane. Lokalny wpis, którego nie wybrano, zostanie tylko na urządzeniu. Przycisk **Synchronizuj z Google** służy do ręcznego odświeżenia. Podczas aktywnej sesji synchronizacja uruchamia się także po zapisaniu wydarzenia i przy powrocie do aplikacji. Jeśli zmiany się pokrywają, wybierz wersję w ustawieniach.
 5. W ChatGPT połącz [aplikację Google Calendar](https://chatgpt.com/apps/google-calendar) z tym samym kontem. Jeśli Twoje konto ma dostęp do zapisu, wskaż w poleceniu nazwę **LifeOS** i sprawdź kalendarz przed potwierdzeniem operacji. LifeOS pobierze zmiany z Google. Dostęp do akcji ChatGPT zależy od aplikacji, konta i przyznanych uprawnień.
 

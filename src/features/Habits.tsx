@@ -1,8 +1,9 @@
 import { ChevronLeft, ChevronRight, Plus, Sparkles } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { CategoryBadge, CategoryLabel } from '../components/CategoryVisuals'
 import { CardHeading, CheckButton, Empty, HabitRow } from '../components/ui'
-import { isHabitDue, type Habit, type HabitLog } from '../data/db'
+import { db, isHabitDue, type Habit, type HabitLog } from '../data/db'
 import {
   dateLabel,
   dateRange,
@@ -28,7 +29,21 @@ export function Habits({
   const [history, setHistory] = useState(false)
   const daily = habits.filter((habit) => isHabitDue(habit, today))
   const days = dateRange(shiftDay(weekStart(today), offset * 7), 7)
-  const activity = new Set(logs.map((log) => `${log.habitId}:${log.day}`))
+  const weekLogs = useLiveQuery(
+    async () =>
+      history
+        ? db.habitLogs
+            .where('day')
+            .between(days[0], days[6], true, true)
+            .toArray()
+        : [],
+    [history, days[0]],
+  )
+  const activity = new Set(
+    (history ? (weekLogs ?? []) : logs).map(
+      (log) => `${log.habitId}:${log.day}`,
+    ),
+  )
 
   return (
     <>

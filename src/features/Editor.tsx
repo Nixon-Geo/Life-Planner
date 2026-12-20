@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   activityKinds,
   db,
-  deleteHabit,
   priorities,
   recordMeta,
   type ActivityKind,
@@ -15,6 +14,7 @@ import {
   type Task,
 } from '../data/db'
 
+import { removeEntry, updateEntry } from '../data/editorChanges'
 import { capture, type CaptureDraft } from './capture'
 import { useCategories } from '../components/CategoryVisuals'
 
@@ -70,7 +70,7 @@ export function Editor({
   state: EditorState
   today: string
   onClose: () => void
-  onSaved: (message: string) => void
+  onSaved: (message: string, syncGoogle: boolean) => void
   onMove: (move: { moveTitle: string; day: string; start: string }) => void
 }) {
   const categories = useCategories()
@@ -145,10 +145,8 @@ export function Editor({
           priority: field('priority') as Priority,
           notes: field('notes'),
         }
-        if (task) {
-          if (!(await db.tasks.update(task.id, data)))
-            throw new Error('Zadanie zostało już usunięte.')
-        } else await db.tasks.add({ ...meta, ...data, completedOn: '' })
+        if (task) await updateEntry(db.tasks, task, data)
+        else await db.tasks.add({ ...meta, ...data, completedOn: '' })
       }
       if (kind === 'event') {
         const start = allDay ? '' : field('start')
@@ -166,28 +164,26 @@ export function Editor({
           end,
           notes: field('notes'),
         }
-        if (event) {
-          if (!(await db.events.update(event.id, data)))
-            throw new Error('Wydarzenie zostało już usunięte.')
-        } else await db.events.add({ ...meta, ...data })
+        if (event) await updateEntry(db.events, event, data)
+        else await db.events.add({ ...meta, ...data })
       }
       if (kind === 'habit') {
         if (!days.length)
           throw new Error('Wybierz przynajmniej jeden dzień tygodnia.')
         const data = { ...common, weekdays: days }
-        if (habit) {
-          if (!(await db.habits.update(habit.id, data)))
-            throw new Error('Nawyk został już usunięty.')
-        } else await db.habits.add({ ...meta, ...data, startDay: today })
+        if (habit) await updateEntry(db.habits, habit, data)
+        else await db.habits.add({ ...meta, ...data, startDay: today })
       }
       if (kind === 'note') {
         const data = { ...common, body: field('notes') }
-        if (note) {
-          if (!(await db.notes.update(note.id, data)))
-            throw new Error('Notatka została już usunięta.')
-        } else await db.notes.add({ ...meta, ...data })
+        if (note) await updateEntry(db.notes, note, data)
+        else await db.notes.add({ ...meta, ...data })
       }
-      onSaved('Zapisano.')
+      onSaved(
+        'Zapisano.',
+        kind === 'event' &&
+          (Boolean(event?.shareWithGoogle) || values.has('shareWithGoogle')),
+      )
     } catch (issue) {
       const validation = issue instanceof Error && issue.name === 'Error'
       setError(
@@ -203,13 +199,17 @@ export function Editor({
     setBusy(true)
     setError('')
     try {
-      if (state.kind === 'task') await db.tasks.delete(entry.id)
-      if (state.kind === 'event') await db.events.delete(entry.id)
-      if (state.kind === 'note') await db.notes.delete(entry.id)
-      if (state.kind === 'habit') await deleteHabit(entry.id)
-      onSaved('Usunięto.')
-    } catch {
-      setError('Nie udało się usunąć wpisu. Spróbuj ponownie.')
+      if (task) await removeEntry(db.tasks, task)
+      if (event) await removeEntry(db.events, event)
+      if (note) await removeEntry(db.notes, note)
+      if (habit) await removeEntry(db.habits, habit)
+      onSaved('Usunięto.', Boolean(event?.shareWithGoogle))
+    } catch (issue) {
+      setError(
+        issue instanceof Error && issue.name === 'Error'
+          ? issue.message
+          : 'Nie udało się usunąć wpisu. Spróbuj ponownie.',
+      )
     } finally {
       setBusy(false)
     }
@@ -555,7 +555,13 @@ export function Editor({
         </div>
         {confirmDelete ? (
           <div className="delete-confirm">
-            <p>Usunąć ten wpis{habit ? ' razem z jego historią' : ''}?</p>
+            <p>
+              {event?.shareWithGoogle
+                ? 'Usunąć wydarzenie z LifeOS i przy synchronizacji również z Google?'
+                : habit
+                  ? 'Usunąć nawyk razem z jego historią?'
+                  : 'Usunąć ten wpis?'}
+            </p>
             <div>
               <button
                 type="button"

@@ -20,6 +20,7 @@ export interface TodayProps {
   habits: Habit[]
   logs: HabitLog[]
   editTask: (task?: Task) => void
+  scheduleTask: (task: Task) => void
   editEvent: () => void
   editHabit: (habit?: Habit) => void
   editItem: (item: ScheduleItem, focusTime?: boolean) => void
@@ -37,6 +38,7 @@ export function Today({
   habits,
   logs,
   editTask,
+  scheduleTask,
   editEvent,
   editHabit,
   editItem,
@@ -49,22 +51,20 @@ export function Today({
     (task) =>
       task.completedOn === today ||
       task.slot?.day === today ||
-      (!task.completedOn && Boolean(task.due && task.due <= today)),
+      (!task.completedOn &&
+        ((task.slot && task.slot.day < today) ||
+          (task.due && task.due <= today))),
   )
-  const relevantIds = new Set(relevant.map((task) => task.id))
-  const noTime = tasks
-    .filter(
-      (task) =>
-        task.slot?.day !== today &&
-        (task.completedOn === today ||
-          (!task.completedOn &&
-            (relevantIds.has(task.id) || (!task.due && !task.slot)))),
+  const noTime = relevant
+    .filter((task) => task.slot?.day !== today)
+    .concat(
+      tasks.filter((task) => !task.completedOn && !task.due && !task.slot),
     )
     .sort(
       (a, b) =>
         Number(Boolean(a.completedOn)) - Number(Boolean(b.completedOn)) ||
         Number(b.priority === 'high') - Number(a.priority === 'high') ||
-        a.due.localeCompare(b.due),
+        (a.due || '9999').localeCompare(b.due || '9999'),
     )
   const dayItems = schedule.filter(
     (item) => item.day === today && item.kind !== 'due',
@@ -103,11 +103,12 @@ export function Today({
   const planned = relevant.length + events.length
   const done = doneTasks + events.filter((item) => item.completedOn).length
   const percent = planned ? Math.round((done / planned) * 100) : 0
+  const horizon = shiftDay(today, 30)
   const upcoming = schedule
     .filter(
       (item) =>
         item.day > today &&
-        item.day <= shiftDay(today, 30) &&
+        item.day <= horizon &&
         !item.completedOn &&
         !isCancelled(item) &&
         (item.kind === 'due' ||
@@ -117,6 +118,7 @@ export function Today({
               item.entry.activity === 'quiz' ||
               (item.category === 'school' &&
                 item.entry.activity !== 'lesson') ||
+              item.category === 'deadline' ||
               item.category === 'project'))),
     )
     .slice(0, 6)
@@ -209,6 +211,9 @@ export function Today({
                   task={task}
                   today={today}
                   onEdit={() => editTask(task)}
+                  onSchedule={
+                    task.completedOn ? undefined : () => scheduleTask(task)
+                  }
                   onToggle={() => checkTask(task.id)}
                 />
               ))

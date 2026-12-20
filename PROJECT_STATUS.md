@@ -1,32 +1,42 @@
-# Stan projektu · Life OS
+# Life OS · stan po przeglądzie codziennej obsługi
 
-## Etap 1 · codzienne korzystanie
+**Punkt wyjścia dla kolejnej sesji** — [GitHub Pages](https://nixon-geo.github.io/Life-Planner/), gałąź `main`, poprzednia wersja `bf4c689`. React, TypeScript, Vite, PWA, Dexie v5. Brak migracji, nowych zależności aplikacji, serwera i zmian dostawców. Lokalny profil przeglądarki jest podstawowym magazynem. Nie usuwaj danych witryny przy aktualizacji. W PWA wybierz „Odśwież”, gdy pojawi się informacja o nowej wersji.
 
-- Life OS rozwija istniejącą aplikację pod tym samym adresem i zachowuje bazę użytkownika. IndexedDB v3 obejmuje dotychczasowe wpisy, bloki czasu zadań, typy wydarzeń, notatki oraz konfigurację kategorii.
-- Dzisiaj pokazuje datę, postęp dnia, zadania bez godziny, nawyki, terminy i wspólną oś czasu. Bieżące i najbliższe aktywności mają oznaczenia. Minione bloki są widoczne w historii, a wykonanie można zaznaczyć i przywrócić ręcznie.
-- Kalendarz udostępnia dzień, tydzień, miesiąc i 30-dniową listę, filtr kategorii, godziny wolne i wykrywanie konfliktów. Zaplanowanie zadania nie tworzy duplikatu. Termin i godziny wykonania mogą być niezależne.
-- Szybkie dodawanie obsługuje formularz oraz wybrane polskie polecenia z potwierdzeniem. Dostępne są wydarzenia, lekcje, sprawdziany, kartkówki, spotkania, nauka, zadania, nawyki i notatki. Szkoła wyświetla wspólny harmonogram szkolny. Nawyki domyślnie pokazują dzisiejszą listę, a historię w osobnym widoku.
-- Graphite Multicolor używa grafitowych podstaw i kolorów kategorii. Motyw jasny jest dostępny w ustawieniach, a oba motywy wykorzystują zmienione bezpośrednio w ustawieniach barwy i ikony. Własne kategorie obsługują kolor HEX oraz ikony z katalogu lub własne symbole.
+## Wynik przeglądu i wprowadzone zmiany
 
-## Import szkolny · eduVULCAN Lublin
+| Problem i rozwiązanie | Wpływ | Trudność | Utrzymanie |
+| --- | --- | --- | --- |
+| Starszy formularz mógł zapisać albo usunąć nowszy rekord. Kontrola wersji w transakcji dla zadań, wydarzeń, nawyków i notatek. Kontrola wersji podczas rozstrzygania konfliktu Google. | wysoki | średnia | niskie |
+| „+” rozpoczynał jako zadanie, więc zmiana typu na wydarzenie omijała synchronizację. Teraz decyduje zapisany wpis i zgoda. Prywatne zmiany nie wyzwalają zapytań. | wysoki | mała | niskie |
+| Niepełne pobranie przy odbudowie kalendarza groziło interpretacją braków jako usunięć. Walidacja stron i znacznika przed uzgodnieniem, wskazanie konfliktów i wygaśnięcia sesji, wznowienie po odzyskaniu sieci. | wysoki | średnia | niskie |
+| Brak eksportu danych lokalnych. Dodano prywatne archiwum JSON w ustawieniach, bez uprawnień i mapowań Google. Plik jest jawny, przywracanie pozostaje do wdrożenia. | wysoki | mała | niskie |
+| Niewykonane zadanie z minionym blokiem i bez terminu znikało z Dzisiaj. Teraz wraca z możliwością przełożenia. Dodanie zadania z tej karty sugeruje dzisiejszą datę. | wysoki | mała | niskie |
+| Przycisk „+” zasłaniał listę na telefonie. Jest w dolnym pasku. Widoczne akcje formularza, wybór daty w kalendarzu i skrót do ustawień Google. | wysoki | mała | niskie |
+| Łączenie telefonu wymagało przepisywania dwóch ID. Kopiowanie konfiguracji i wklejenie jej w pole klienta OAuth ustawia istniejący kalendarz. Logowanie nadal wymagane. | wysoki | mała | niskie |
+| Zmiana nawyku przeładowywała cały plan i historię. Niezależne zapytania, dzienny i tygodniowy zakres wykonań, notatki na żądanie, zapamiętane grupy kalendarza. Synchronizacja pomija osobne odczyty niezmienionych wydarzeń. | średni | średnia | niskie |
 
-- **Więcej → Ustawienia i integracje → eduVULCAN · Lublin** obsługuje podgląd i ręczne zatwierdzenie pliku ICS lub szkolnego pliku Life OS JSON. Można wybrać rodzaje importowanych danych.
-- Lekcje, zastępstwa, odwołania, sprawdziany i kartkówki są widoczne w kalendarzu. Zadania domowe trafiają na listę zadań, a oceny i frekwencja do zakładki Szkoła. Dane są lokalne i dostępne offline.
-- Dexie v4 zachowuje historię identyfikatorów źródłowych i rewizji, odrzuca starsze znane migawki, zapobiega duplikatom oraz zachowuje lokalne edycje i wykonanie. Odwołana lekcja pozostaje widoczna i nie blokuje czasu.
-- Połączenie na żywo oraz automatyczne odświeżanie co godzinę zależą od zatwierdzonego dostępu dostawcy. Obecne wdrożenie nie uruchamia zaplecza ani nie używa poświadczeń dziennika. [Regulamin, ocena projektu referencyjnego i propozycja zaplecza](ARCHITECTURE.md#eduvulcan-i-lublin)
+## Działające moduły i granice
 
-## Google Calendar i ChatGPT
-
-- Integracja używa GIS i dedykowanego kalendarza LifeOS. Obejmuje dwukierunkowe dodawanie, aktualizowanie i usuwanie pojedynczych wydarzeń jednodniowych. Własne wpisy wysyłane do Google wymagają świadomego oznaczenia. Zadania, nawyki, cele, wpisy szkolne z importu i przykłady nie są wysyłane.
-- Dexie v5 dodaje mapowanie identyfikatorów, zapis znacznika przyrostowego i wykrywanie równoczesnej zmiany po obu stronach. Token jest tylko w pamięci, a kalendarz wiąże się z identyfikatorem konta Google.
-- Akcje zapisu we własnym serwerze MCP wymagają według dokumentacji OpenAI planu Business lub Enterprise/Edu. W ChatGPT Plus ścieżka Google wymaga dostępnych funkcji zapisu w oficjalnej aplikacji Google Calendar. Konfiguracja klienta OAuth i dostęp faktycznego konta wymagają sprawdzenia po stronie użytkownika. [Instrukcja połączenia](README.md#połączenie-z-google-calendar) · [Dokumentacja MCP OpenAI](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+- Dzisiaj pokazuje plan, postęp, nawyki, zadania, terminy i historię. Zakończenie bloku nie oznacza wykonania. Kalendarz ma dzień, tydzień, miesiąc, listę 30 dni, kategorie, konflikty i wolne godziny. Zadanie i jego blok to jeden rekord. Rozwój obejmuje nawyki i historię. Więcej zawiera zadania, notatki i ustawienia. Graphite Multicolor zachowuje oba motywy i własne kategorie.
+- `src/features/capture.ts` rozpoznaje wybrane polskie polecenia. Nowe wydarzenia z Google, np. „Szkoła”, sprawdzian i kartkówka, korzystają z tych samych reguł. Wcześniejsze kategorie pozostają bez zmian.
+- Google Calendar działa w otwartej aplikacji dla jednego dedykowanego kalendarza, pojedynczych wydarzeń jednodniowych i całodniowych. Brak synchronizacji zadań, historii wykonania, nawyków i szkolnego importu. Sesja OAuth jest w pamięci, zamknięcie lub wygaśnięcie wymaga ponownego połączenia. Poprzednia sesja potwierdziła połączenie z rzeczywistym kontem i zapis z ChatGPT do Google. W tej iteracji testy używały symulowanego API. Bezpośredniego MCP nie wdrożono. Dostęp do zapisu zależy od aplikacji, planu i uprawnień. [Konfiguracja](README.md#połączenie-z-google-calendar) · [MCP](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+- Szkoła obsługuje podgląd i zatwierdzenie lokalnego ICS oraz Life OS School JSON, zastępstwa, odwołania, sprawdziany, zadania, oceny i frekwencję. Brak połączenia na żywo z eduVULCAN. Wcześniejsza analiza regulaminu i nieoficjalnego API jest w [ARCHITECTURE.md](ARCHITECTURE.md#eduvulcan-i-lublin). Nie uruchamiać automatycznego logowania.
+- Utrzymanie pozostaje w obecnym modelu bez dodatkowych opłat. [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) ma limity rozmiaru i transferu, publikacja korzysta z Actions. [Google Calendar](https://developers.google.com/workspace/calendar/api/guides/quota) stosuje limity zapytań na użytkownika i projekt. Zachować pobieranie przyrostowe bez stałego odpytywania. Nie mierzono wykorzystania limitów konta. IndexedDB zależy od miejsca i polityki przeglądarki. Aplikacje na tym samym originie GitHub Pages współdzielą granicę bezpieczeństwa, więc na tej domenie publikować tylko zaufany kod.
 
 ## Weryfikacja
 
-`npm run build` generuje statyczną stronę i pliki PWA. Testy Chromium potwierdziły migrację przykładowej bazy etapu Life Planner bez utraty zadań, wydarzeń i wykonania nawyku. Sprawdzono wspólny harmonogram, konflikty, rozpoznanie i potwierdzanie poleceń, ustawienia kategorii offline, odświeżanie bez sieci oraz jasny i ciemny motyw w widoku telefonu i komputera. Ręczne sprawdzenie instalacji na urządzeniu pozostaje do wykonania. Testy importu używały fikcyjnych rekordów w Chromium. Zweryfikowano migrację v3 → v4, wybór zakresu, powtórzenie importu, aktualizowanie, zachowanie danych użytkownika, odwołania, oceny, frekwencję i pierwszy import ICS już bez sieci. Nie testowano połączenia z kontem eduVULCAN. Testy mobilnego Chromium z symulowanym Google Calendar objęły dodawanie, edycje i usuwanie po obu stronach, konflikt ETag, brak duplikatów, odzyskanie znacznika synchronizacji i blokadę innego konta. Nie wykonano operacji na prywatnym koncie Google.
+- `npm run build` i generowanie PWA zakończone powodzeniem. Brak wcześniejszego skryptu `npm test`. Do repozytorium dodano [testy Chromium](README.md#testy-przeglądarkowe) uruchamiane oddzielnie. CI buduje aplikację.
+- `tests/daily.py` przeszedł dla 320, 390 i 1440 px. Sprawdzono pominięty blok, przeniesienie zadania, dwie karty, odrzucony zapis i usunięcie, cztery widoki, wybór daty, skrót Google oraz eksport offline. `tests/google.py` przeszedł z atrapą GIS i Calendar API, w tym operacje w obie strony, izolacja konta, błędy 410 i 412, prywatność eksportu i szybkie dodawanie.
+- Dodatkowe testy z roboczego środowiska potwierdziły migracje v1 i v3, motywy, niestandardowe kategorie, nawyki, notatki, import szkolny, pracę PWA bez sieci, konfigurację drugiego urządzenia i ponowne połączenie. Użyto emulacji dotyku. Test instalacji na fizycznym Androidzie oraz Safari nadal otwarty.
 
-## Wdrożenie i następne etapy
+## Priorytety kolejnej sesji
 
-Domyślna gałąź publikuje przez GitHub Actions pod istniejącym adresem [GitHub Pages](https://nixon-geo.github.io/Life-Planner/). Zmodyfikowany kod i dokumentacja pozostają w jednym repozytorium.
+| Kolejność | Zadanie i kryterium ukończenia | Wpływ | Trudność | Utrzymanie |
+| --- | --- | --- | --- | --- |
+| 1 | Bezpieczny odczyt archiwum v1, walidacja i podgląd różnic. Najpierw test na pustym profilu. Nadpisanie lub usuwanie istniejących danych wymaga zgody. | wysoki | duża | niskie |
+| 2 | Zbiorcze plany ChatGPT według DATA_CONTRACT.md. Podgląd, potwierdzenie, wykrycie powtórki i cofanie bez nadpisywania nowszych edycji. | wysoki | duża | niskie |
+| 3 | Cykliczność lekcji i bloków z wyjątkami, zachowanie historii. Dopiero potem rozszerzenie synchronizacji serii Google. | wysoki | duża | średnie |
+| 4 | Pomiar dla dużych planów. Obecnie zmiana zadania lub wydarzenia wczytuje cały harmonogram. Ocenić zapytania zakresowe i zbiorcze zapisy pierwszego pobrania. Dodać testy do CI. | średni | średnia | niskie |
+| 5 | Synchronizacja pozostałych danych, MCP i szkolny odczyt online dopiero po potwierdzeniu uprawnień, izolacji, warunków i kosztów. Nowy dostawca lub płatna usługa wymaga zgody. | wysoki | duża | zależne od usługi |
 
-Pierwsze zadania etapu 2 to pełna kopia JSON, import i eksport planu oraz cykliczność. Pełny moduł szkoły, rozbudowane cele i statystyki, synchronizacja pozostałych danych i bezpośrednie integracje mają oddzielne etapy w [ROADMAP.md](ROADMAP.md). Wdrożenie kolejnych metod szkolnych wymaga potwierdzonego formatu eksportu albo oficjalnego dostępu.
+Szczegóły dalszych modułów w [ROADMAP.md](ROADMAP.md), formaty w [DATA_CONTRACT.md](DATA_CONTRACT.md). Zacznij od odpowiedniej funkcji i jej testu.

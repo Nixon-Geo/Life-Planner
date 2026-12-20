@@ -1,9 +1,9 @@
-import { CalendarSync, Link2, Unlink2 } from 'lucide-react'
+import { CalendarSync, Copy, Link2, Unlink2 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { CardHeading } from '../../components/ui'
 import { db } from '../../data/db'
-import type { CalendarFields } from '../../data/googleCalendar'
+import type { CalendarFields, CalendarLink } from '../../data/googleCalendar'
 import { loadGoogleIdentity, validClientId } from './auth'
 import { useGoogleBridge } from './GoogleBridge'
 import { calendarFields, resolveCalendarConflict } from './sync'
@@ -14,8 +14,13 @@ const dateTime = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'Europe/Warsaw',
 })
 
+function validCalendarId(value: string) {
+  return /^[a-z0-9._-]+@group\.calendar\.google\.com$/i.test(value)
+}
+
 export function GoogleCalendarSettings() {
   const google = useGoogleBridge()
+  const [copyStatus, setCopyStatus] = useState('')
   const [client, setClient] = useState('')
   const [calendar, setCalendar] = useState('')
   const [attach, setAttach] = useState(false)
@@ -26,19 +31,50 @@ export function GoogleCalendarSettings() {
   const calendarId =
     google.binding?.calendarId ?? (attach ? calendar.trim() : '')
   const conflicts = useLiveQuery(async () => {
-    if (!google.binding) return []
-    const links = await db.googleLinks
-      .where('calendarId')
-      .equals(google.binding.calendarId)
-      .toArray()
-    const changed = links.filter((link) => link.conflict)
+    const changed = google.conflicts
+    if (!changed.length) return []
     const events = await db.events.bulkGet(changed.map((link) => link.localId))
     return changed.map((link, index) => ({
       link,
+      revision: events[index]?.updatedAt,
       title: events[index]?.title ?? link.baseline.title,
       local: events[index] && calendarFields(events[index]),
     }))
-  }, [google.binding?.calendarId])
+  }, [google.conflicts])
+
+  async function copySetup() {
+    try {
+      await navigator.clipboard.writeText(`LifeOS ${clientId} ${calendarId}`)
+      setCopyStatus('Skopiowano oba identyfikatory.')
+    } catch {
+      setCopyStatus('Brak dostępu do schowka. Skopiuj identyfikatory ręcznie.')
+    }
+  }
+
+  function changeClient(value: string) {
+    setError('')
+    if (/^LifeOS\s/i.test(value.trim())) {
+      const [, id, target, extra] = value.trim().split(/\s+/)
+      setAttach(true)
+      if (
+        !id ||
+        !validClientId(id) ||
+        !target ||
+        !validCalendarId(target) ||
+        extra
+      ) {
+        setCalendar('')
+        setError(
+          'Niepełna konfiguracja. Skopiuj oba identyfikatory z pierwszego urządzenia.',
+        )
+        return
+      }
+      setClient(id)
+      setCalendar(target)
+      return
+    }
+    setClient(value)
+  }
 
   async function prepare() {
     setLoading(true)
@@ -57,10 +93,14 @@ export function GoogleCalendarSettings() {
     }
   }
 
-  async function resolve(id: string, side: 'local' | 'google') {
+  async function resolve(
+    link: CalendarLink,
+    revision: string | undefined,
+    side: 'local' | 'google',
+  ) {
     setError('')
     try {
-      await resolveCalendarConflict(id, side)
+      await resolveCalendarConflict(link, revision, side)
       await google.sync()
     } catch (issue) {
       setError(
@@ -72,8 +112,14 @@ export function GoogleCalendarSettings() {
   }
 
   const busy = google.busy || loading
+  const invalid =
+    !validClientId(clientId) || (attach && !validCalendarId(calendarId))
   return (
-    <section className="card school-integration" aria-label="Google Calendar">
+    <section
+      id="google-calendar"
+      className="card school-integration"
+      aria-label="Google Calendar"
+    >
       <CardHeading icon={<CalendarSync size={18} />} title="Google Calendar" />
       <p>
         Połącz prywatny kalendarz LifeOS. Istniejące prywatne wpisy zostają na
@@ -81,7 +127,33 @@ export function GoogleCalendarSettings() {
       </p>
       {google.binding && (
         <div className="google-binding">
-          <span>ID kalendarza</span> <code>{google.binding.calendarId}</code>
+          <p>
+            {google.connected
+              ? 'Sesja Google aktywna'
+              : 'Sesja Google nieaktywna'}
+          </p>
+          <details>
+            <summary>Połącz drugie urządzenie</summary>
+            <p>
+              Wklej skopiowany tekst w pole klienta OAuth na swoim drugim
+              urządzeniu i zaloguj się na to samo konto. Zachowaj te dane dla
+              siebie.
+            </p>
+            <p>
+              ID klienta <code>{clientId}</code>
+            </p>
+            <p>
+              ID kalendarza <code>{calendarId}</code>
+            </p>
+            <button
+              type="button"
+              className="secondary small-button"
+              onClick={copySetup}
+            >
+              <Copy size={15} /> Kopiuj konfigurację
+            </button>
+            {copyStatus && <p role="status">{copyStatus}</p>}
+          </details>
           {google.binding.lastSync && (
             <p>
               Ostatnia synchronizacja:{' '}
@@ -96,11 +168,21 @@ export function GoogleCalendarSettings() {
             Identyfikator klienta OAuth Google
             <input
               value={client}
-              onChange={(event) => setClient(event.target.value)}
+              onChange={(event) => changeClient(event.target.value)}
               disabled={busy}
               placeholder="…apps.googleusercontent.com"
             />
           </label>
+          <p>
+            Na kolejnym urządzeniu wklej powyżej konfigurację skopiowaną z
+            LifeOS. Możesz też wpisać oba identyfikatory osobno.
+          </p>
+          {client && !validClientId(clientId) && (
+            <p className="form-error">
+              Wklej pełny identyfikator kończący się na
+              .apps.googleusercontent.com.
+            </p>
+          )}
           <label className="google-checkbox">
             <input
               type="checkbox"
@@ -120,6 +202,14 @@ export function GoogleCalendarSettings() {
                 placeholder="…@group.calendar.google.com"
               />
             </label>
+          )}
+          {attach && calendar && !validCalendarId(calendarId) && (
+            <p className="form-error">
+              Podaj ID kalendarza kończące się na @group.calendar.google.com.
+            </p>
+          )}
+          {!attach && clientId && (
+            <p>Po połączeniu powstanie nowy kalendarz LifeOS.</p>
           )}
         </div>
       )}
@@ -144,9 +234,7 @@ export function GoogleCalendarSettings() {
         ) : !ready ? (
           <button
             className="secondary"
-            disabled={
-              busy || !validClientId(clientId) || (attach && !calendarId)
-            }
+            disabled={busy || invalid}
             onClick={() => void prepare()}
           >
             <Link2 size={17} /> Przygotuj logowanie Google
@@ -154,9 +242,7 @@ export function GoogleCalendarSettings() {
         ) : (
           <button
             className="primary"
-            disabled={
-              busy || !validClientId(clientId) || (attach && !calendarId)
-            }
+            disabled={busy || invalid}
             onClick={() => void google.connect(clientId, calendarId)}
           >
             <Link2 size={17} />{' '}
@@ -188,7 +274,7 @@ export function GoogleCalendarSettings() {
             Sprawdź wersje przed wyborem. Po decyzji aplikacja zastosuje wybraną
             wersję.
           </p>
-          {conflicts?.map(({ link, title, local }) => {
+          {conflicts?.map(({ link, revision, title, local }) => {
             const remote = link.conflict
             return (
               <div key={link.localId} className="google-conflict">
@@ -211,14 +297,14 @@ export function GoogleCalendarSettings() {
                       <button
                         className="secondary small-button"
                         disabled={busy}
-                        onClick={() => void resolve(link.localId, 'local')}
+                        onClick={() => void resolve(link, revision, 'local')}
                       >
                         Zachowaj wersję LifeOS
                       </button>
                       <button
                         className="secondary small-button"
                         disabled={busy}
-                        onClick={() => void resolve(link.localId, 'google')}
+                        onClick={() => void resolve(link, revision, 'google')}
                       >
                         Zastosuj wersję Google
                       </button>

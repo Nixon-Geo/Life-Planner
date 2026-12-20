@@ -10,6 +10,12 @@ React, TypeScript, Vite i Dexie składają statyczną aplikację na GitHub Pages
 
 Szybkie dodawanie rozpoznaje wybrane polskie konstrukcje lokalnie i wypełnia standardowy formularz. Zmiana godziny poleceniem tekstowym wymaga jednego pasującego wydarzenia. Rozpoznawanie nie wysyła tekstu z urządzenia. Systemowe dyktowanie zależy od klawiatury używanej przez użytkownika.
 
+### Odczyty i edycja
+
+`src/features/usePlannerData.ts` czyta plan z jednej transakcji dla zadań i wydarzeń. Osobne zapytania reaktywne dotyczą kategorii, listy nawyków, wykonań z dzisiaj i notatek w otwartym widoku. Historia nawyków pobiera wybrany tydzień po indeksie dnia. `src/data/editorChanges.ts` w jednej transakcji porównuje `updatedAt` z wersją otwartą w edytorze i dopiero potem aktualizuje albo usuwa rekord. Wersja bazy pozostaje 5. Archiwum treści tworzy `src/data/archive.ts` według DATA_CONTRACT.md.
+
+Kalendarz używa zapamiętanej mapy wpisów według dnia. Rozpoznawanie typów aktywności jest wspólne dla szybkiego dodawania i nowo pobieranych wydarzeń Google. Kolejne aktualizacje zachowują kategorię lokalną. Edytor zgłasza potrzebę synchronizacji na podstawie faktycznie zapisanej lub usuniętej pozycji. Pobieranie przerywa się przed uzgadnianiem przy brakującym końcowym znaczniku, powtórzonym znaczniku strony lub brakującym ID. Przy zatwierdzaniu konfliktu sprawdzana jest wersja lokalna i stan konfliktu w IndexedDB. Zapis do Google pozostaje warunkowy przez ETag.
+
 ## Graphite Multicolor
 
 Nawigacja, przyciski i wspólne powierzchnie używają neutralnych tokenów obu motywów. Kolor kategorii jest zapisywany jako HEX, a interfejs wyprowadza z niego osobne wartości tła i tekstu dla jasnego i ciemnego motywu. Jedno źródło opisów oraz wspólne komponenty etykiet i ikon obsługują wpisy w harmonogramie, zadaniach, kalendarzu i nawykach. Cele i statystyki skorzystają z tego modelu, gdy powstaną. Koloru do rozpoznania wpisu dopełniają nazwa kategorii i ikona. Domyślny motyw nowych i niezapisanych preferencji to ciemny. Poprzedni jawny wybór motywu jest zachowany.

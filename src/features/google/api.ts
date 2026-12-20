@@ -194,10 +194,25 @@ export function calendarApi(session: GoogleSession, calendarId = '') {
           'nextSyncToken,nextPageToken,items(id,etag,status,summary,description,recurrence,recurringEventId,eventType,start,end)',
       })
       if (cursor) query.set('syncToken', cursor)
+      const pages = new Set<string>()
       for (;;) {
         const page = await request<EventPage>(`${events}?${query}`)
+        if (
+          (page.items !== undefined && !Array.isArray(page.items)) ||
+          page.items?.some(
+            (item) => !item?.id || typeof item.id !== 'string',
+          ) ||
+          (page.nextPageToken
+            ? typeof page.nextPageToken !== 'string' ||
+              pages.has(page.nextPageToken)
+            : typeof page.nextSyncToken !== 'string' ||
+              !page.nextSyncToken.trim())
+        ) {
+          throw new Error('Google zwróciło niepełną listę. Spróbuj ponownie.')
+        }
         records.push(...(page.items ?? []))
         if (!page.nextPageToken) return { records, cursor: page.nextSyncToken }
+        pages.add(page.nextPageToken)
         query.set('pageToken', page.nextPageToken)
       }
     },

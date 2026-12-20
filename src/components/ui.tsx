@@ -79,6 +79,7 @@ export function TaskRow({
   onToggle: () => void
   onEdit: () => void
 }) {
+  const missed = task.slot && task.slot.day < today && !task.completedOn
   const overdue = task.due && task.due < today && !task.completedOn
   return (
     <div className={`task-row ${task.completedOn ? 'row-done' : ''}`}>
@@ -104,6 +105,7 @@ export function TaskRow({
             · <CategoryLabel category={task.category} />
           </span>
           {overdue && <em> · Zaległe</em>}
+          {missed && <em> · Minął blok</em>}
           {task.slot && (
             <>
               {' '}

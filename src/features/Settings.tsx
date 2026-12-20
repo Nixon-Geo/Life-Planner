@@ -1,5 +1,6 @@
 import { Download, Laptop, Moon, Sun, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { downloadArchive } from '../data/archive'
 import { CardHeading } from '../components/ui'
 import { CategorySettings } from './CategorySettings'
 import { GoogleCalendarSettings } from './google/GoogleCalendarSettings'
@@ -20,6 +21,24 @@ export function Settings({
   onRemove: () => void
   onInstall?: () => void
 }) {
+  useEffect(() => {
+    if (location.hash === '#settings/google')
+      document.getElementById('google-calendar')?.scrollIntoView()
+  }, [])
+  const [exporting, setExporting] = useState(false)
+  const [archiveMessage, setArchiveMessage] = useState('')
+  async function exportData() {
+    setExporting(true)
+    setArchiveMessage('')
+    try {
+      await downloadArchive(theme)
+      setArchiveMessage('Plik przygotowany. Sprawdź pobrane pliki.')
+    } catch {
+      setArchiveMessage('Nie udało się przygotować archiwum. Spróbuj ponownie.')
+    } finally {
+      setExporting(false)
+    }
+  }
   const [confirm, setConfirm] = useState(false)
   return (
     <>
@@ -59,6 +78,23 @@ export function Settings({
               lub „Dodaj do ekranu głównego”.
             </p>
           )}
+        </section>
+        <section className="card">
+          <CardHeading icon={<Download size={18} />} title="Archiwum danych" />
+          <p>
+            Plik zawiera też notatki i dane szkolne. Jest niezaszyfrowany,
+            przechowuj go prywatnie. Aplikacja nie obsługuje jeszcze
+            przywracania.
+          </p>
+          <button
+            className="secondary"
+            disabled={exporting}
+            onClick={exportData}
+          >
+            <Download size={17} />{' '}
+            {exporting ? 'Przygotowywanie…' : 'Pobierz dane JSON'}
+          </button>
+          {archiveMessage && <p role="status">{archiveMessage}</p>}
         </section>
         {examples && (
           <section className="card">

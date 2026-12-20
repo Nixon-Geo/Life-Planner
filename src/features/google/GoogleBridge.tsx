@@ -9,13 +9,14 @@ import {
 } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../data/db'
-import type { CalendarBinding } from '../../data/googleCalendar'
+import type { CalendarBinding, CalendarLink } from '../../data/googleCalendar'
 import { GoogleCalendarError } from './api'
 import { authorizeCalendar, type GoogleSession } from './auth'
 import { bindCalendar, syncCalendar } from './sync'
 
 interface Bridge {
   binding?: CalendarBinding
+  conflicts: CalendarLink[]
   connected: boolean
   busy: boolean
   message: string
@@ -36,8 +37,16 @@ export function useGoogleBridge() {
 
 export function GoogleBridge({ children }: { children: ReactNode }) {
   const binding = useLiveQuery(() => db.googleBindings.get('google-calendar'))
-  const [connected, setConnected] = useState(false)
   const [busy, setBusy] = useState(false)
+  const conflicts = useLiveQuery(async () => {
+    if (!binding) return []
+    return db.googleLinks
+      .where('calendarId')
+      .equals(binding.calendarId)
+      .filter((link) => Boolean(link.conflict))
+      .toArray()
+  }, [binding?.calendarId])
+  const [connected, setConnected] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const session = useRef<GoogleSession | undefined>(undefined)
@@ -50,12 +59,25 @@ export function GoogleBridge({ children }: { children: ReactNode }) {
       session.current = undefined
       setConnected(false)
     }
+    setMessage('')
     setError(
       issue instanceof Error
         ? issue.message
         : 'Błąd synchronizacji z Google Calendar.',
     )
   }, [])
+
+  useEffect(() => {
+    const current = session.current
+    if (!connected || !current) return
+    const timeout = window.setTimeout(
+      () => {
+        if (session.current === current) report(new GoogleCalendarError(401))
+      },
+      Math.max(0, current.expiresAt - Date.now()),
+    )
+    return () => window.clearTimeout(timeout)
+  }, [connected, report])
 
   const sync = useCallback(async () => {
     const current = session.current
@@ -64,6 +86,11 @@ export function GoogleBridge({ children }: { children: ReactNode }) {
       report(new GoogleCalendarError(401))
       return
     }
+    if (!navigator.onLine) {
+      report(new Error('Brak sieci. Synchronizacja wznowi się po połączeniu.'))
+      return
+    }
+    window.clearTimeout(timer.current)
     active.current = true
     attempt.current = Date.now()
     setBusy(true)
@@ -124,11 +151,11 @@ export function GoogleBridge({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    function resume() {
+    function resume(event: Event) {
       if (
         document.visibilityState === 'visible' &&
         navigator.onLine &&
-        Date.now() - attempt.current >= 60_000
+        (event.type === 'online' || Date.now() - attempt.current >= 60_000)
       ) {
         void sync()
       }
@@ -148,9 +175,13 @@ export function GoogleBridge({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         binding,
+        conflicts: conflicts ?? [],
         connected,
         busy,
-        message,
+        message:
+          !busy && !error && conflicts?.length
+            ? `Konflikty do rozstrzygnięcia: ${conflicts.length}.`
+            : message,
         error,
         connect,
         disconnect,

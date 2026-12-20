@@ -19,6 +19,14 @@ Baza `life-planner`. Daty w `YYYY-MM-DD` i godziny w `HH:mm` odnoszą się do Eu
 
 Identyfikator rekordu jest stały. Wpisy ręczne używają UUID, a szkolne identyfikatora zależnego od źródła. Kategoria użytkownika ma klucz `custom-<UUID>`. Wbudowane klucze kategorii pozostają stabilne, także jeśli użytkownik zmieni ich wygląd. Dane przykładowe używają prefiksu `example-`. Brak pól `slot`, `activity` lub `completedOn` we wcześniejszych rekordach oznacza odpowiednio brak bloku, domyślny typ wydarzenia i brak wykonania. Terminy i bloki zadań wyświetlane w kalendarzu nie są osobnymi rekordami. Wykonanie zapisuje się po świadomym oznaczeniu, niezależnie od godziny zakończenia.
 
+## Archiwum lokalne v1
+
+Plik `life-os-archive-RRRR-MM-DD.json` powstaje na żądanie z transakcji odczytu. Pola główne to `format: "life-os-archive"`, `version: 1`, `schema: 5`, `timeZone: "Europe/Warsaw"`, `exportedAt` (UTC) i `data`. W `data` są tablice `tasks`, `events`, `habits`, `habitLogs`, `notes`, `categoryStyles`, `schoolEntries`, `settings` (tylko `examples-installed` oraz `school-last-import`) i wartość `theme`. Obejmuje także obecne przykłady oraz lokalne wersje wydarzeń z Google.
+
+Eksport pomija `shareWithGoogle`, konta, mapowania, znaczniki synchronizacji i wersje konfliktowe Google. Wersja 1 służy wyłącznie do odczytu. Przywracanie wymaga walidacji, podglądu różnic i ochrony przed duplikatami. Nie wolno automatycznie przywracać zgód na wysyłanie danych.
+
+Osobna opcja kopiowania ustawień Google ma format tekstowy `LifeOS <clientId> <calendarId>`. Nie zawiera danych uwierzytelniających ani treści kalendarza. Wklejenie wyłącznie wypełnia formularz. Google sprawdza uprawnienia po autoryzacji.
+
 ## Planowany format zadań dla ChatGPT · projekt v1
 
 Poniższy format jest projektem etapu 2. Interfejs importu i eksportu jeszcze go nie obsługuje. Wersja formatu wymiany jest niezależna od wersji IndexedDB.
@@ -60,7 +68,7 @@ Poniższy format jest projektem etapu 2. Interfejs importu i eksportu jeszcze go
 - Przed zapisaniem walidator sprawdzi wersję, strukturę i typy, zgodność dat z wybranym okresem, przedziały godzin, limity pól, powtórzone ID i aktualną rewizję. Istniejące ID z identycznym dodatkiem oznacza brak zmiany. Różne dane przy tym samym ID wymagają rozstrzygnięcia.
 - Import po podglądzie obejmie jedną transakcję i dziennik zmian umożliwiający cofnięcie bez nadpisania późniejszych edycji. Obsługa celów rozszerzy format po ustaleniu ich modelu.
 - Eksport kontekstu ma osobny typ dokumentu. Obejmuje wybrany okres, wpisy, dostępne przedziały, otwarte obowiązki i odpowiednie preferencje oraz agregaty. Wysyłka do ChatGPT jest świadomą akcją użytkownika.
-- Kopia zapasowa ma osobny format z wersją schematu oraz pełnym zestawem tabel. ICS dotyczy wydarzeń. `UID` i `RECURRENCE-ID` posłużą do uzgadniania wpisów importowanych ponownie. Zewnętrzne mapowania i rewizje synchronizacji dodamy przed uruchomieniem integracji.
+- Pełna kopia odtworzeniowa pozostaje w planie. Obecnie dostępne jest archiwum lokalne v1. ICS dotyczy wydarzeń. `UID` i `RECURRENCE-ID` posłużą do uzgadniania wpisów importowanych ponownie. Zewnętrzne mapowania i rewizje synchronizacji dodamy przed uruchomieniem integracji.
 
 ## Import szkolny · obsługiwany format v1
 

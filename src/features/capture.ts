@@ -40,6 +40,21 @@ function parseTime(hours: string, minutes = '0') {
   return Number(hours) * 60 + Number(minutes)
 }
 
+export function inferActivity(title: string): ActivityKind {
+  const lower = title.toLocaleLowerCase('pl').trim()
+  return /sprawdzian/.test(lower)
+    ? 'exam'
+    : /kartkówk/.test(lower)
+      ? 'quiz'
+      : /spotkani/.test(lower)
+        ? 'meeting'
+        : /(?:(?:^|\s)lekcj|^szkoła(?:\s|$))/.test(lower)
+          ? 'lesson'
+          : /uczę|nauka|przygotowanie do olimpiady|powtórka/.test(lower)
+            ? 'studyBlock'
+            : 'event'
+}
+
 export function capture(
   text: string,
   today: string,
@@ -49,7 +64,9 @@ export function capture(
   if (change) {
     return {
       moveTitle: change[2],
-      day: change[1].startsWith('jutrzejsz') ? shiftDay(today, 1) : today,
+      day: change[1].toLowerCase().startsWith('jutrzejsz')
+        ? shiftDay(today, 1)
+        : today,
       start: timeLabel(parseTime(change[3], change[4])),
     }
   }
@@ -106,7 +123,8 @@ export function capture(
     const minutes = length?.[1]
       ? 60
       : length
-        ? Number(length[2]) * (length[3].startsWith('godz') ? 60 : 1)
+        ? Number(length[2]) *
+          (length[3].toLowerCase().startsWith('godz') ? 60 : 1)
         : 60
     const to = times[3] ? parseTime(times[3], times[4]) : from + minutes
     if (to <= from || to >= 1440)
@@ -125,17 +143,7 @@ export function capture(
   if (!title || title.length > 120)
     throw new Error('Podaj nazwę wpisu o długości do 120 znaków.')
   const lower = title.toLocaleLowerCase('pl')
-  const activity: ActivityKind = /sprawdzian/.test(lower)
-    ? 'exam'
-    : /kartkówk/.test(lower)
-      ? 'quiz'
-      : /spotkani/.test(lower)
-        ? 'meeting'
-        : /lekcj/.test(lower)
-          ? 'lesson'
-          : /uczę|nauka|przygotowanie do olimpiady|powtórka/.test(lower)
-            ? 'studyBlock'
-            : 'event'
+  const activity = inferActivity(lower)
   const explicit = prefix?.[1].toLocaleLowerCase('pl')
   const kind =
     explicit === 'notatka'
@@ -146,15 +154,7 @@ export function capture(
             /^(oddać|zrobić|wysłać|napisać|kupić)\s/.test(lower)
           ? 'task'
           : 'event'
-  let category: Category = 'personal'
-  if (kind === 'habit') category = 'routine'
-  else if (activity === 'exam' || activity === 'quiz') category = 'deadline'
-  else if (activity === 'lesson') category = 'school'
-  else if (activity === 'studyBlock') category = 'study'
-  else if (activity === 'meeting') category = 'social'
-  else if (/trening|siłowni|bieganie/.test(lower)) category = 'sport'
-  else if (/projekt/.test(lower)) category = 'project'
-  else if (kind === 'task') category = 'duty'
+  const category = inferCategory(lower, activity, kind)
   if ((kind === 'habit' || kind === 'note') && (day || start))
     throw new Error('Ustaw szczegóły tego wpisu w formularzu ręcznym.')
   return {
@@ -166,6 +166,25 @@ export function capture(
     start,
     end,
   }
+}
+
+export function inferCategory(
+  title: string,
+  activity: ActivityKind,
+  kind: CaptureDraft['kind'] = 'event',
+): Category {
+  const lower = title.toLocaleLowerCase('pl')
+  let category: Category = 'personal'
+  if (kind === 'habit') category = 'routine'
+  else if (activity === 'exam' || activity === 'quiz') category = 'deadline'
+  else if (activity === 'lesson') category = 'school'
+  else if (activity === 'studyBlock') category = 'study'
+  else if (activity === 'meeting') category = 'social'
+  else if (/trening|siłowni|bieganie/.test(lower)) category = 'sport'
+  else if (/olimpiad/.test(lower)) category = 'study'
+  else if (/projekt/.test(lower)) category = 'project'
+  else if (kind === 'task') category = 'duty'
+  return category
 }
 
 export function shiftedEnd(start: string, oldStart: string, oldEnd: string) {

@@ -168,13 +168,6 @@ export async function toggleHabit(habitId: string, day: string) {
   })
 }
 
-export async function deleteHabit(id: string) {
-  await db.transaction('rw', db.habits, db.habitLogs, async () => {
-    await db.habitLogs.where('habitId').equals(id).delete()
-    await db.habits.delete(id)
-  })
-}
-
 const samplePrefix = 'example-'
 const sampleKey = 'examples-installed'
 

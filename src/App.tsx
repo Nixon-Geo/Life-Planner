@@ -15,14 +15,12 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { defaultCategories, mergeCategories } from './data/categories'
+import { usePlannerData } from './features/usePlannerData'
+import { defaultCategories } from './data/categories'
 import { CategoriesContext } from './components/CategoryVisuals'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import {
-  db,
-  examplesVisible,
   removeExamples,
   toggleHabit,
   toggleEvent,
@@ -41,7 +39,7 @@ import { Settings, type Theme } from './features/Settings'
 import { Tasks } from './features/Tasks'
 import { Today } from './features/Today'
 import { warsawClock } from './lib/dates'
-import { scheduleItems, type ScheduleItem } from './features/calendarLogic'
+import type { ScheduleItem } from './features/calendarLogic'
 import { shiftedEnd } from './features/capture'
 import { Notes, School, SectionLinks } from './features/Sections'
 
@@ -69,6 +67,7 @@ interface InstallEvent extends Event {
 }
 
 function currentPage(): Page {
+  if (location.hash === '#settings/google') return 'settings'
   const key = location.hash.slice(1)
   return Object.hasOwn(nav, key) ? (key as Page) : 'today'
 }
@@ -92,42 +91,7 @@ export function App() {
     onRegisterError: (error) =>
       console.error('Rejestracja service workera', error),
   })
-  const data = useLiveQuery(() =>
-    db.transaction(
-      'r',
-      [
-        db.tasks,
-        db.events,
-        db.habits,
-        db.notes,
-        db.habitLogs,
-        db.settings,
-        db.categoryStyles,
-      ],
-      async () => {
-        const [tasks, events, habits, logs, examples, notes, categoryStyles] =
-          await Promise.all([
-            db.tasks.toArray(),
-            db.events.toArray(),
-            db.habits.toArray(),
-            db.habitLogs.toArray(),
-            examplesVisible(),
-            db.notes.toArray(),
-            db.categoryStyles.toArray(),
-          ])
-        return {
-          tasks,
-          events,
-          habits,
-          logs,
-          examples,
-          notes,
-          categories: mergeCategories(categoryStyles),
-          schedule: scheduleItems(events, tasks),
-        }
-      },
-    ),
-  )
+  const data = usePlannerData(today, page)
 
   useEffect(() => {
     function handlePage() {
@@ -244,6 +208,15 @@ export function App() {
   function editHabit(entry?: Habit) {
     setEditor({ kind: 'habit', entry })
   }
+  function scheduleTask(task: Task) {
+    setEditor({
+      kind: 'task',
+      entry: task,
+      date: task.slot?.day && task.slot.day > today ? task.slot.day : today,
+      start: task.slot?.start ?? '16:00',
+      focusTime: true,
+    })
+  }
   function checkTask(id: string) {
     void toggleTask(id).catch(() =>
       setMessage('Nie udało się zmienić zadania.'),
@@ -340,7 +313,14 @@ export function App() {
                     today={today}
                     time={clock.time}
                     {...data}
-                    editTask={editTask}
+                    editTask={(entry) =>
+                      setEditor({
+                        kind: 'task',
+                        entry,
+                        date: entry ? undefined : today,
+                      })
+                    }
+                    scheduleTask={scheduleTask}
                     editEvent={editEvent}
                     editHabit={editHabit}
                     checkTask={checkTask}
@@ -380,14 +360,7 @@ export function App() {
                     today={today}
                     tasks={data.tasks}
                     onEdit={editTask}
-                    onSchedule={(task) =>
-                      setEditor({
-                        kind: 'task',
-                        entry: task,
-                        start: task.slot?.start ?? '16:00',
-                        focusTime: true,
-                      })
-                    }
+                    onSchedule={scheduleTask}
                     onToggle={checkTask}
                   />
                 )}
@@ -452,14 +425,14 @@ export function App() {
               </a>
             )
           })}
+          <button
+            className="primary mobile-add"
+            aria-label="Szybkie dodawanie"
+            onClick={quickAdd}
+          >
+            <Plus size={24} />
+          </button>
         </nav>
-        <button
-          className="primary mobile-add"
-          aria-label="Szybkie dodawanie"
-          onClick={quickAdd}
-        >
-          <Plus size={24} />
-        </button>
         {editor && (
           <Editor
             key={editor.entry?.id ?? editor.kind}
@@ -467,10 +440,14 @@ export function App() {
             onMove={moveEvent}
             today={today}
             onClose={() => setEditor(undefined)}
-            onSaved={(text) => {
-              if (editor.kind === 'event') google.syncSoon()
+            onSaved={(text, syncGoogle) => {
+              if (syncGoogle) google.syncSoon()
               setEditor(undefined)
-              setMessage(text)
+              setMessage(
+                syncGoogle && (!google.connected || offline)
+                  ? text + ' Zmiana czeka na synchronizację z Google.'
+                  : text,
+              )
             }}
           />
         )}
